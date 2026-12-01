@@ -69,6 +69,7 @@ interface SelectInterface extends WhereClauseInterface
     public function min(string $column, string $alias = ''): self;
     public function max(string $column, string $alias = ''): self;
     public function raw(string $sql): self;
+    public function sum(string $column, string $alias = ''): self;
     public function getSql();
     public function get();
 }

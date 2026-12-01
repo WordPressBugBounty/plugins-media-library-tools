@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Media Library Tools - AI-Powered Rename, Clean & CSV Import/Export 2.4.0\n"
+"Project-Id-Version: Media Library Tools - AI-Powered Rename, Clean & CSV Import/Export 2.5.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/media-library-tools\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-14T18:02:30+00:00\n"
+"POT-Creation-Date: 2026-11-30T17:25:06+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: media-library-tools\n"
@@ -39,48 +39,1969 @@ msgstr ""
 msgid "https://www.wptinysolutions.com/"
 msgstr ""
 
+#: app/Abilities/AbilitiesInit.php:120
+#: app/Controllers/Dependencies.php:49
+msgid "Media Library Tools"
+msgstr ""
+
+#: app/Abilities/AbilitiesInit.php:121
+msgid "Search, inspect and update media library attachments."
+msgstr ""
+
+#: app/Abilities/AbilityGuard.php:97
+msgid "MCP access to Media Library Tools is turned off on this site."
+msgstr ""
+
+#: app/Abilities/AbilityGuard.php:105
+msgid "You must be logged in to use this ability."
+msgstr ""
+
+#: app/Abilities/AbilityGuard.php:113
+msgid "You are not allowed to use this ability."
+msgstr ""
+
+#: app/Abilities/AbilityGuard.php:139
+#: app/Abilities/Media/GetMediaUsage.php:327
+msgid "The attachment ID must be a positive integer."
+msgstr ""
+
+#: app/Abilities/AbilityGuard.php:151
+#: app/Abilities/ImagePreview.php:143
+#: app/Abilities/Media/GetExifFields.php:499
+#: app/Abilities/Media/GetMediaDetails.php:152
+#: app/Abilities/Media/SetMediaGroups.php:378
+#: app/Abilities/Media/UpdateMediaMetadata.php:512
+msgid "No attachment exists with that ID."
+msgstr ""
+
+#: app/Abilities/AbilityGuard.php:159
+msgid "You are not allowed to access this attachment."
+msgstr ""
+
+#: app/Abilities/AbilityGuard.php:205
+#: app/Abilities/AbilityGuard.php:216
+msgid "Group IDs must be a list of positive integers."
+msgstr ""
+
+#. translators: %s: comma-separated IDs.
+#: app/Abilities/AbilityGuard.php:234
+#, php-format
+msgid "These IDs are not media groups: %s. Use tsmlt/list-media-groups to find group IDs."
+msgstr ""
+
+#. translators: %s: preview tool name.
+#: app/Abilities/ConfirmationToken.php:86
+#, php-format
+msgid "Run %s again."
+msgstr ""
+
+#. translators: %s: preview tool name.
+#: app/Abilities/ConfirmationToken.php:89
+#, php-format
+msgid "A confirmation_token from %s is required."
+msgstr ""
+
+#: app/Abilities/ConfirmationToken.php:94
+#: app/Abilities/ConfirmationToken.php:104
+msgid "The confirmation token is unknown or was already used."
+msgstr ""
+
+#: app/Abilities/ConfirmationToken.php:98
+msgid "The confirmation token expired."
+msgstr ""
+
+#: app/Abilities/ConfirmationToken.php:101
+#: app/Modules/Trash/MediaTrash.php:693
+msgid "The confirmation token was issued to another user."
+msgstr ""
+
+#: app/Abilities/ImagePreview.php:146
+msgid "Only JPEG, PNG and WebP images have a preview."
+msgstr ""
+
+#: app/Abilities/ImagePreview.php:167
+msgid "A preview of this image within the size limit could not be made."
+msgstr ""
+
+#: app/Abilities/ImagePreview.php:243
+msgid "The image is too large to make a preview from."
+msgstr ""
+
+#: app/Abilities/ImagePreview.php:520
+msgid "The image file is missing, unreadable or not stored on this server."
+msgstr ""
+
+#: app/Abilities/ImagePreview.php:529
+msgid "A preview of this image could not be made."
+msgstr ""
+
+#: app/Abilities/McpServerRegistration.php:408
+msgid "The filter must return an array of ability names; the extra abilities were ignored."
+msgstr ""
+
+#: app/Abilities/McpServerRegistration.php:468
+msgid "The filter must return an array of ability names; the resources were ignored."
+msgstr ""
+
+#. translators: %s: ability name.
+#: app/Abilities/McpServerRegistration.php:508
+#, php-format
+msgid "Skipped \"%s\": Free abilities are tools, not resources."
+msgstr ""
+
+#. translators: 1: ability name, 2: URI scheme, 3: MIME type.
+#: app/Abilities/McpServerRegistration.php:517
+#, php-format
+msgid "Skipped \"%1$s\": only MCP App views can be added (meta.mcp.uri starting with \"%2$s\" and meta.mcp.mimeType \"%3$s\")."
+msgstr ""
+
+#: app/Abilities/McpServerRegistration.php:536
+msgid "Skipped a value that is not a valid ability name (namespace/name)."
+msgstr ""
+
+#. translators: %s: ability name.
+#: app/Abilities/McpServerRegistration.php:541
+#, php-format
+msgid "Skipped \"%s\": no ability is registered with that name."
+msgstr ""
+
+#. translators: 1: ability name, 2: ability category slug.
+#: app/Abilities/McpServerRegistration.php:548
+#, php-format
+msgid "Skipped \"%1$s\": only abilities in the \"%2$s\" category can be added."
+msgstr ""
+
+#: app/Abilities/Media/AuditMediaHealth.php:72
+msgid "Audit media health"
+msgstr ""
+
+#: app/Abilities/Media/AuditMediaHealth.php:79
+msgid "Audit the whole media library for file and record problems, one window at a time, with the checks of tsmlt-get-media-health (no_attached_file, file_missing, file_unreadable, mime_mismatch, metadata_missing, filesize_mismatch, dimensions_mismatch, invalid_parent). Each call examines the next limit (1-100, default 50) attachments after after_id, in ID order, and lists only those with issues; issue keeps only items with that code. Start with after_id 0, then pass next_after_id until done is true. Counters (examined, healthy, hidden for attachments you cannot read, forbidden for those you cannot edit) and issues_summary cover every examined attachment, whatever the issue filter. Media restored from the trash behind the cursor is not seen by an audit in progress. Read-only; stores nothing and repairs nothing."
+msgstr ""
+
+#: app/Abilities/Media/AuditMediaHealth.php:260
+msgid "after_id must be an integer of 0 or more; limit 1 to 100; issue one of the media health issue codes."
+msgstr ""
+
+#: app/Abilities/Media/CancelCompressionJob.php:55
+msgid "Cancel compression job"
+msgstr ""
+
+#: app/Abilities/Media/CancelCompressionJob.php:64
+msgid "Stop the running image compression job, like Stop on the Compress Images page. Pass the job_id from tsmlt/compress-media or tsmlt/get-compression-job-status; it must be the current job, of type compression, and running. A conversion job is never cancelled. Images already compressed stay compressed (nothing is undone); the rest are not processed. Returns the job as tsmlt/get-compression-job-status reports it."
+msgstr ""
+
+#: app/Abilities/Media/CancelCompressionJob.php:133
+msgid "Pass the job_id of the running compression job."
+msgstr ""
+
+#: app/Abilities/Media/CancelCompressionJob.php:139
+#: app/Abilities/Media/CancelConversionJob.php:140
+msgid "That is not the current job. Nothing was cancelled; check tsmlt/get-compression-job-status."
+msgstr ""
+
+#: app/Abilities/Media/CancelCompressionJob.php:142
+msgid "The current job is a conversion job, which this tool does not cancel. Nothing was cancelled."
+msgstr ""
+
+#: app/Abilities/Media/CancelCompressionJob.php:145
+msgid "The compression job is not running. Nothing was cancelled."
+msgstr ""
+
+#: app/Abilities/Media/CancelConversionJob.php:56
+msgid "Cancel conversion job"
+msgstr ""
+
+#: app/Abilities/Media/CancelConversionJob.php:65
+msgid "Stop the running WebP/AVIF conversion job, like Stop on the Convert page. Pass the job_id from tsmlt/convert-media or tsmlt/get-compression-job-status; it must be the current job, of type conversion, and running. Compression and thumbnail regeneration jobs are never cancelled. Copies already made stay; the rest are not made. Returns the job as tsmlt/get-compression-job-status reports it."
+msgstr ""
+
+#: app/Abilities/Media/CancelConversionJob.php:134
+msgid "Pass the job_id of the running conversion job."
+msgstr ""
+
+#: app/Abilities/Media/CancelConversionJob.php:143
+msgid "The current job is a compression job, which this tool does not cancel. Nothing was cancelled."
+msgstr ""
+
+#: app/Abilities/Media/CancelConversionJob.php:146
+msgid "The conversion job is not running. Nothing was cancelled."
+msgstr ""
+
+#: app/Abilities/Media/CancelMediaRename.php:54
+msgid "Cancel media rename"
+msgstr ""
+
+#: app/Abilities/Media/CancelMediaRename.php:63
+msgid "Stop the running bulk rename. Pass the job_id from tsmlt/rename-media or tsmlt/get-media-rename-status; it must be the current rename job and running (a done or cancelled job is refused). Compression, conversion and thumbnail regeneration jobs are never cancelled. Files already renamed keep their new names; the item being renamed finishes. Returns the job as tsmlt/get-media-rename-status reports it."
+msgstr ""
+
+#: app/Abilities/Media/CancelMediaRename.php:132
+msgid "Pass the job_id of the running rename job."
+msgstr ""
+
+#: app/Abilities/Media/CancelMediaRename.php:137
+msgid "That is not the current rename job. Nothing was cancelled; check tsmlt/get-media-rename-status."
+msgstr ""
+
+#: app/Abilities/Media/CancelMediaRename.php:140
+msgid "The rename job is not running. Nothing was cancelled."
+msgstr ""
+
+#: app/Abilities/Media/CancelMediaRename.php:144
+#: app/Abilities/Media/CancelThumbnailRegeneration.php:146
+msgid "The job changed meanwhile. Nothing was cancelled."
+msgstr ""
+
+#: app/Abilities/Media/CancelThumbnailRegeneration.php:56
+msgid "Cancel thumbnail regeneration"
+msgstr ""
+
+#: app/Abilities/Media/CancelThumbnailRegeneration.php:65
+msgid "Stop the running thumbnail regeneration job, like Stop on the Regenerate page. Pass the job_id from tsmlt/regenerate-thumbnails or tsmlt/get-thumbnail-regeneration-status; it must be the current job and running (a done or cancelled job is refused). Compression and conversion jobs are never cancelled. Images already regenerated stay regenerated; the image being processed finishes. Returns the job as tsmlt/get-thumbnail-regeneration-status reports it."
+msgstr ""
+
+#: app/Abilities/Media/CancelThumbnailRegeneration.php:134
+msgid "Pass the job_id of the running regeneration job."
+msgstr ""
+
+#: app/Abilities/Media/CancelThumbnailRegeneration.php:139
+msgid "That is not the current regeneration job. Nothing was cancelled; check tsmlt/get-thumbnail-regeneration-status."
+msgstr ""
+
+#: app/Abilities/Media/CancelThumbnailRegeneration.php:142
+msgid "The regeneration job is not running. Nothing was cancelled."
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:58
+msgid "Compress images"
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:67
+msgid "Start compressing the images a tsmlt/preview-compression call checked. Requires its confirmation_token (works once, for the same user, within 10 minutes) and confirm: true; only call this after the user confirmed the preview. Everything is checked again: images no longer ready are left out and reported, and the run is refused if the settings changed or a Pro option is no longer available. Refused while any compression or conversion job is running (the token is then kept). Compression runs in the background through the Compress Images job (WP-Cron), never in this request; follow it with tsmlt/get-compression-job-status and stop it with tsmlt/cancel-compression-job. Without a backup (Pro) compression permanently replaces each image file."
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:179
+msgid "Pass the confirmation_token from tsmlt/preview-compression and confirm: true."
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:209
+msgid "The compression settings changed since the preview. Nothing was started; run tsmlt/preview-compression again."
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:231
+msgid "None of the previewed images is ready to compress any more. Nothing was started."
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:254
+msgid "Compression started in the background. Follow it with tsmlt/get-compression-job-status; per-image results are available from tsmlt/get-compression-status."
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:264
+#: app/Abilities/Media/ConvertMedia.php:255
+msgid "A compression or conversion job is already running. Nothing was started; the confirmation token was not used. Try again when tsmlt/get-compression-job-status no longer reports it running."
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:278
+msgid "A compression or conversion job started meanwhile. Nothing was started; run tsmlt/preview-compression again when it has finished."
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:281
+msgid "There is nothing left to compress. Nothing was started."
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:283
+msgid "No image compression library is available."
+msgstr ""
+
+#: app/Abilities/Media/CompressMedia.php:285
+msgid "The compression job could not be started. Nothing was compressed."
+msgstr ""
+
+#: app/Abilities/Media/ConvertMedia.php:57
+msgid "Convert images"
+msgstr ""
+
+#: app/Abilities/Media/ConvertMedia.php:66
+msgid "Start converting the images a tsmlt/preview-media-conversion call found ready to WebP/AVIF copies. Requires its confirmation_token (works once, for the same user, within 10 minutes) and confirm: true; only call this after the user confirmed the preview. Refused while any compression or conversion job is running (the token is then kept). Everything is checked again: the Pro licence for Pro options, the server's formats, the settings, and each image's access, file, locks and copy names; images no longer ready are left out and reported. Conversion runs in the background, never in this request; follow it with tsmlt/get-compression-job-status (job_type conversion), see each image with tsmlt/get-conversion-status, and stop it with tsmlt/cancel-conversion-job. Copies are extra files; the images themselves are not changed."
+msgstr ""
+
+#: app/Abilities/Media/ConvertMedia.php:170
+msgid "Pass the confirmation_token from tsmlt/preview-media-conversion and confirm: true."
+msgstr ""
+
+#: app/Abilities/Media/ConvertMedia.php:203
+msgid "The conversion settings changed since the preview. Nothing was started; run tsmlt/preview-media-conversion again."
+msgstr ""
+
+#: app/Abilities/Media/ConvertMedia.php:222
+msgid "None of the previewed images is ready to convert any more. Nothing was started."
+msgstr ""
+
+#: app/Abilities/Media/ConvertMedia.php:240
+msgid "Conversion started in the background. Follow it with tsmlt/get-compression-job-status; per-image results are available from tsmlt/get-conversion-status."
+msgstr ""
+
+#: app/Abilities/Media/ConvertMedia.php:256
+msgid "A compression or conversion job started meanwhile. Nothing was started; run tsmlt/preview-media-conversion again when it has finished."
+msgstr ""
+
+#: app/Abilities/Media/ConvertMedia.php:274
+msgid "There is nothing left to convert. Nothing was started."
+msgstr ""
+
+#: app/Abilities/Media/ConvertMedia.php:277
+msgid "This server cannot produce the requested formats. Nothing was started."
+msgstr ""
+
+#: app/Abilities/Media/ConvertMedia.php:279
+msgid "The conversion job could not be started. Nothing was converted."
+msgstr ""
+
+#: app/Abilities/Media/CreateMediaGroup.php:84
+msgid "Create media group"
+msgstr ""
+
+#: app/Abilities/Media/CreateMediaGroup.php:91
+msgid "Create one media library group (the Groups used to organise media) and return its ID, name, parent and count. name is plain text (HTML is removed); parent is an existing group ID from tsmlt/list-media-groups, or 0 for a top-level group. A name that already exists under the same parent (ignoring case) is refused and the error names the existing group's ID; the same name under a different parent is allowed. To rename a group, use tsmlt/update-media-group; groups cannot be deleted with these tools. To put media in the new group, use tsmlt/set-media-groups."
+msgstr ""
+
+#: app/Abilities/Media/CreateMediaGroup.php:175
+msgid "You are not allowed to create media groups."
+msgstr ""
+
+#: app/Abilities/Media/CreateMediaGroup.php:187
+msgid "Only name and parent are accepted."
+msgstr ""
+
+#: app/Abilities/Media/CreateMediaGroup.php:261
+msgid "parent must be 0 or an existing group ID."
+msgstr ""
+
+#. translators: %d: existing group ID.
+#: app/Abilities/Media/CreateMediaGroup.php:290
+#, php-format
+msgid "A group with this name already exists under this parent (ID %d)."
+msgstr ""
+
+#: app/Abilities/Media/CreateMediaGroup.php:291
+msgid "A group with this name already exists under this parent."
+msgstr ""
+
+#: app/Abilities/Media/CreateMediaGroup.php:314
+#: app/Abilities/Media/UpdateMediaGroup.php:342
+msgid "name must be 1 to 200 characters of plain text."
+msgstr ""
+
+#: app/Abilities/Media/CreateMediaGroup.php:327
+msgid "The media group could not be created."
+msgstr ""
+
+#: app/Abilities/Media/ExportMediaCsv.php:74
+msgid "Export selected media as CSV"
+msgstr ""
+
+#. translators: %s: Media Library Tools Pro web page.
+#: app/Abilities/Media/ExportMediaCsv.php:85
+#, php-format
+msgid "Export specific media attachments, given by their WordPress attachment (media) IDs, as one CSV text: 1 to 100 distinct IDs per export, rows in the order of the IDs given. Columns: ID, slug, url, title, alt_text, caption, description, post_parent (0 when there is none or you cannot read it), menu_order and groups (Group names, comma-separated), always all of them unless the user names specific columns: leave columns out, and never ask which columns to include. These are the columns the CSV import reads (remove url to re-import); import-only columns such as rename_to are never exported, and neither are custom fields, file paths or metadata. Text cells that a spreadsheet would run as a formula start with an extra apostrophe. IDs that are missing, not media, trashed, private or not readable by you are listed in skipped. Read-only. If tsmlt/export-media-csv-bulk (Pro) is available, use it for any CSV export of the Media Library, at once and without asking which images; use this tool there only for specific media the user named. Without Pro: when the user asks for a CSV export without saying which media, ask which images to include: they can give image names, file names, keywords, media IDs, or a post, page or WooCommerce product by title, ID or URL (for example \"export the images on this page: <its URL>\"). Find them with tsmlt/search-media (search, filename, ids, content_id, content_title or content_url; check media IDs the user gave with ids), show the matches with their title, file name, date and ID so similar images can be told apart, and let the user choose specific images or all of them; if nothing matches, say so and offer another search. Then export exactly the IDs of the images the user chose from those results, at once and without asking about columns; never export images the user did not choose, and never guess IDs. One export takes 1 to 100 media: when more are chosen, say so and ask the user to narrow the choice, without splitting it into several exports. When the user asks for the whole Media Library without Pro, explain that full Media Library CSV export is available in Media Library Tools Pro, where a simple request exports the entire library without choosing images, and that in the free version they can search and choose images by name, file name, keyword, media ID or a post, page or product; Media Library Tools Pro: %s. Never imitate a whole-library export with this tool, and never say the free version can export the whole library."
+msgstr ""
+
+#: app/Abilities/Media/ExportMediaCsv.php:213
+msgid "Only ids and columns are accepted."
+msgstr ""
+
+#: app/Abilities/Media/ExportMediaCsv.php:217
+msgid "ids must be a list of 1 to 100 distinct attachment IDs (positive integers)."
+msgstr ""
+
+#. translators: %s: column names.
+#: app/Abilities/Media/ExportMediaCsv.php:224
+#, php-format
+msgid "columns must be a list of different column names from: %s."
+msgstr ""
+
+#: app/Abilities/Media/FindDuplicateMedia.php:110
+msgid "Find duplicate media"
+msgstr ""
+
+#: app/Abilities/Media/FindDuplicateMedia.php:119
+msgid "List groups of identical media files, largest groups first, one page at a time (use page and has_more). Results come from the plugin's duplicate scan (Media Library Tools > Duplicates) and reflect its last run: scan.complete is false while it runs or after it was cancelled, so treat those results as provisional. This tool does not start a scan: when no scan has completed (or the results may be out of date), start one with tsmlt/start-duplicate-scan, poll tsmlt/get-duplicate-scan-status until complete is true, then call this tool. Attachments added or changed since the scan are not covered. Two files are duplicates when their bytes are identical (for large images, the scaled file WordPress keeps); re-encoded or resized copies are not detected. Each group gives the file size and, per attachment you can read, its ID, title, alt text, caption, MIME type, URL, upload date, parent post (parent_id, when you can read it) and usage from the Used Where scan: used, unused (only after a complete, verified usage scan), or unknown (see tsmlt/get-media-usage). Attachments you cannot read are only counted in hidden; at most 20 are listed per group (truncated). Read-only: nothing is merged, deleted or changed."
+msgstr ""
+
+#: app/Abilities/Media/FindDuplicateMedia.php:274
+#: app/Abilities/Media/ListTrashedMedia.php:189
+msgid "Only page and per_page are accepted."
+msgstr ""
+
+#: app/Abilities/Media/FindDuplicateMedia.php:279
+#: app/Abilities/Media/ListTrashedMedia.php:194
+msgid "page must be an integer from 1 to 10000."
+msgstr ""
+
+#: app/Abilities/Media/FindDuplicateMedia.php:282
+#: app/Abilities/Media/ListTrashedMedia.php:197
+msgid "per_page must be an integer from 1 to 20."
+msgstr ""
+
+#: app/Abilities/Media/FindDuplicateMedia.php:289
+#: app/Abilities/Media/FindDuplicateMedia.php:294
+msgid "The duplicate scan results could not be read. Try again."
+msgstr ""
+
+#: app/Abilities/Media/GetCompressionJobStatus.php:54
+msgid "Get compression job status"
+msgstr ""
+
+#: app/Abilities/Media/GetCompressionJobStatus.php:63
+msgid "Return the progress of the Compress Images job started by tsmlt/compress-media or in WordPress Admin: job_id, job_type (compression, or conversion: both features share one job, so a running conversion also blocks compression), status (idle, running, completed, partial: finished with failures, failed or cancelled), total, processed, succeeded, skipped, failed, remaining, percent, bytes saved, whether the next background (WP-Cron) step is scheduled, and when it started and was last updated (UTC). Per-image results are in tsmlt/get-compression-status. Error messages are not returned. Read-only; never processes or changes the job."
+msgstr ""
+
+#: app/Abilities/Media/GetCompressionJobStatus.php:162
+#: app/Abilities/Media/GetMediaRenameStatus.php:125
+#: app/Abilities/Media/GetThumbnailRegenerationStatus.php:189
+#: app/Abilities/Media/ListImageSizes.php:169
+msgid "This tool takes no input."
+msgstr ""
+
+#: app/Abilities/Media/GetCompressionStatus.php:101
+msgid "Get compression status"
+msgstr ""
+
+#: app/Abilities/Media/GetCompressionStatus.php:108
+msgid "Return the image compression status of 1 to 50 attachments, from what the Compress Images feature recorded. status: completed (at least one size got smaller), skipped (processed, nothing got smaller), failed, not_processed (never compressed; a JPEG, PNG or WebP image), unsupported (a type the feature does not compress), not_found or forbidden. With the original and current size in bytes, bytes and percent saved, the mode, quality and engine used, when it was compressed (UTC), whether a backup of the original exists, and per size (full and generated sizes) the size before and after, status and reason code. Error messages are not returned. Read-only; never compresses or changes anything."
+msgstr ""
+
+#: app/Abilities/Media/GetCompressionStatus.php:273
+#: app/Abilities/Media/GetConversionStatus.php:286
+#: app/Abilities/Media/GetMediaHealth.php:298
+#: app/Abilities/Media/GetThumbnailStatus.php:269
+msgid "ids must be a list of 1 to 50 distinct attachment IDs (positive integers)."
+msgstr ""
+
+#: app/Abilities/Media/GetConversionStatus.php:102
+msgid "Get conversion status"
+msgstr ""
+
+#: app/Abilities/Media/GetConversionStatus.php:109
+msgid "Return the WebP/AVIF conversion status of 1 to 50 attachments, from what the Convert feature recorded. status: completed (every requested format was made), partial (some formats made, some failed), skipped (nothing to make, for example WebP from a WebP image), failed, not_converted (never converted; a JPEG, PNG or WebP image), unsupported (a type that cannot be converted), not_found or forbidden. With the source size in bytes, stale (the image changed or is missing since it was converted, so the copies are out of date), converting (a conversion is running now), and per format (webp, avif) its status, size, percent saved, quality, when it was made (UTC), how many generated sizes were converted, and a reason code. Error messages and file paths are not returned. Read-only; never converts or changes anything."
+msgstr ""
+
+#: app/Abilities/Media/GetDuplicateScanStatus.php:61
+msgid "Get duplicate scan status"
+msgstr ""
+
+#: app/Abilities/Media/GetDuplicateScanStatus.php:68
+msgid "Return the status of the duplicate scan, which compares the files of the media library to find duplicates: state (idle = never started or cleared, running, complete, cancelled), complete, processed and total media, percent, start and last-update times, and whether it is stalled (no progress for over 3 minutes; call tsmlt/start-duplicate-scan to resume it). Poll this every few seconds after tsmlt/start-duplicate-scan until complete is true, then list the duplicates with tsmlt/find-duplicate-media. Read-only; never starts or resumes a scan."
+msgstr ""
+
+#: app/Abilities/Media/GetDuplicateScanStatus.php:128
+#: app/Abilities/Media/GetExifPrivacyScanStatus.php:127
+#: app/Abilities/Media/GetUsageScanStatus.php:121
+#: app/Abilities/Media/StartDuplicateScan.php:154
+#: app/Abilities/Media/StartExifPrivacyScan.php:155
+#: app/Abilities/Media/StartUsageScan.php:179
+msgid "This ability takes no input."
+msgstr ""
+
+#: app/Abilities/Media/GetExifFields.php:115
+msgid "Get EXIF fields"
+msgstr ""
+
+#: app/Abilities/Media/GetExifFields.php:122
+msgid "Return the camera, lens and exposure EXIF fields of one image attachment by ID: camera make and model, lens make and model, software, date taken and date digitized, ISO, aperture (f-number), shutter speed (seconds, e.g. \"1/250\"), focal length (mm), the exposure program, exposure mode, metering mode, white balance and flash codes defined by the EXIF standard, and the image description. A field without a value is null. Reads the image file for JPEG, and the values saved in the plugin's EXIF editor for any image type. Location, time zone offsets, copyright and artist are never returned. Read-only."
+msgstr ""
+
+#: app/Abilities/Media/GetExifPrivacyScanStatus.php:60
+msgid "Get EXIF privacy scan status"
+msgstr ""
+
+#: app/Abilities/Media/GetExifPrivacyScanStatus.php:67
+msgid "Return the status of the EXIF privacy scan, which reads the EXIF of every media file to find location (GPS), camera, date taken, author and copyright data: state (idle = never started or cleared, running, complete, cancelled), complete, stalled (no progress for over 3 minutes; call tsmlt/start-exif-privacy-scan to resume it), processed and total media, percent, start and last-update times, and has_privacy_results (false when the last scan ran before privacy results were recorded; start a new scan). Poll this every few seconds after tsmlt/start-exif-privacy-scan until complete is true, then list the findings with tsmlt/list-exif-privacy-results. Read-only; never starts or resumes a scan."
+msgstr ""
+
+#: app/Abilities/Media/GetImageSizeDetails.php:59
+msgid "Get image size details"
+msgstr ""
+
+#: app/Abilities/Media/GetImageSizeDetails.php:68
+msgid "Return one registered image size by its exact name (as tsmlt/list-image-sizes lists it): width and height in pixels (0 means not limited), crop and crop position, source (core, media_library_tools or other) and whether it is disabled on the Image Sizes page. An unknown name is refused with tsmlt_image_size_not_found. Read-only."
+msgstr ""
+
+#: app/Abilities/Media/GetImageSizeDetails.php:137
+msgid "Pass name: the exact name of a registered image size."
+msgstr ""
+
+#: app/Abilities/Media/GetImageSizeDetails.php:141
+msgid "No image size is registered with that name. List them with tsmlt/list-image-sizes."
+msgstr ""
+
+#: app/Abilities/Media/GetMediaDetails.php:55
+msgid "Get media details"
+msgstr ""
+
+#: app/Abilities/Media/GetMediaDetails.php:62
+msgid "Return the details of one media library attachment by ID: title, alt text, caption, description, URL, MIME type, file name, dimensions, file size, generated image sizes, the post it is attached to, and upload date. Use tsmlt/search-media to find IDs. Read-only."
+msgstr ""
+
+#: app/Abilities/Media/GetMediaHealth.php:92
+msgid "Get media health"
+msgstr ""
+
+#: app/Abilities/Media/GetMediaHealth.php:99
+msgid "Check the file and record integrity of 1 to 50 attachments. status: healthy, issues, not_found or forbidden. issues lists fixed codes: no_attached_file (no file recorded), file_missing, file_unreadable, mime_mismatch (the file header shows a different image type than the stored one), metadata_missing (an image without usable WordPress image data), filesize_mismatch and dimensions_mismatch (the recorded size or dimensions differ from the file), invalid_parent (attached to a post that is missing, trashed or not a real post). details gives the compared values for those; has_alt_text whether alt text is set. For generated sizes use tsmlt-get-thumbnail-status; for unused media tsmlt-list-media-usage; for duplicates tsmlt-find-duplicate-media. Read-only; never repairs anything."
+msgstr ""
+
+#: app/Abilities/Media/GetMediaImagePreview.php:60
+msgid "Get media image preview"
+msgstr ""
+
+#: app/Abilities/Media/GetMediaImagePreview.php:69
+msgid "Return one media-library image as an image you can look at: a JPEG, PNG or WebP preview at most 1024 pixels on its longest side (smaller if needed to stay under about 1 MB), turned upright, re-encoded and stripped of all metadata (no EXIF, GPS, IPTC, XMP or comments). Use it to see an image before writing its title, alt text, caption or description, then save them with tsmlt/update-media-metadata. One image per call. SVG, GIF, other types, images stored off this server and very large originals have no preview. No URL, path or file name is returned. Read-only; the image itself is never changed."
+msgstr ""
+
+#: app/Abilities/Media/GetMediaImagePreview.php:138
+msgid "Pass exactly one attachment id."
+msgstr ""
+
+#: app/Abilities/Media/GetMediaRenameStatus.php:53
+msgid "Get media rename status"
+msgstr ""
+
+#: app/Abilities/Media/GetMediaRenameStatus.php:62
+msgid "Return the progress of the bulk rename started by tsmlt/rename-media: job_id, status (idle, running, done or cancelled), stale (running but no progress for 15 minutes and no background step scheduled), total, processed, renamed, unchanged, refused and failed counts, remaining, percent, whether the next background (WP-Cron) step is scheduled, when it started and was last updated (UTC), and per-item results (attachment ID, result, code, new file name, sizes, posts whose links were updated, failed content updates) for attachments you may read; others are counted in hidden. Read-only; never changes or advances the job."
+msgstr ""
+
+#: app/Abilities/Media/GetMediaUsage.php:132
+msgid "Get media usage"
+msgstr ""
+
+#: app/Abilities/Media/GetMediaUsage.php:139
+msgid "Report where up to 50 attachments (by ID) are used on the site: as featured images, in post content or excerpts, in page builders, galleries and custom fields, and site-wide (logo, site icon, header or background image, menus, widgets, term and site options). Reads the records of the plugin's Used Where scan; it does not scan. used is true when a usage is recorded, false only when none is recorded and the last scan completed, and null when that is unknown. scan.complete is true only when these results come from one completed scan whose coverage is verified (see tsmlt/get-usage-scan-status coverage; for example, a scan made while WooCommerce was inactive is not); otherwise treat them as provisional (start a scan with tsmlt/start-usage-scan for complete data). Each usage gives the post ID (0 for site-wide), post type, status, current title and usage type; posts you cannot read are only counted in hidden. Read-only."
+msgstr ""
+
+#: app/Abilities/Media/GetMediaUsage.php:316
+msgid "Only ids and max_usages are accepted."
+msgstr ""
+
+#: app/Abilities/Media/GetMediaUsage.php:321
+msgid "ids must be a list of 1 to 50 attachment IDs."
+msgstr ""
+
+#: app/Abilities/Media/GetMediaUsage.php:333
+msgid "ids must not repeat an ID."
+msgstr ""
+
+#: app/Abilities/Media/GetMediaUsage.php:338
+msgid "max_usages must be an integer from 1 to 100."
+msgstr ""
+
+#. translators: %d: attachment ID.
+#: app/Abilities/Media/GetMediaUsage.php:522
+#, php-format
+msgid "No attachment exists with ID %d. Nothing was returned for the other IDs."
+msgstr ""
+
+#: app/Abilities/Media/GetSettings.php:74
+msgid "Get Media Library Tools settings"
+msgstr ""
+
+#: app/Abilities/Media/GetSettings.php:83
+msgid "Read Media Library Tools settings: per-page limits, what fills alt text, caption and description on upload, EXIF processing on upload, compression and WebP conversion, the AI provider, language and models, and front-end usage tracking; with Media Library Tools Pro active, also its rename, title-based text, front-end alt text, AI and compression settings. Each setting has its key, group, label, current value, default, type and allowed values or range. ai_key_status says for each AI provider whether an API key is saved, empty or unreadable — never the key. Optional: keys (up to 50 setting keys) or group (media, defaults, exif, compression, conversion, ai, rename, frontend), not both; without them every setting is returned. Read-only: settings are changed only in WP Admin. API keys, credentials, uninstall behaviour, allowed file types and internal state are never reported."
+msgstr ""
+
+#: app/Abilities/Media/GetSettings.php:213
+msgid "Only keys and group are accepted."
+msgstr ""
+
+#: app/Abilities/Media/GetSettings.php:216
+msgid "Use keys or group, not both."
+msgstr ""
+
+#: app/Abilities/Media/GetSettings.php:222
+msgid "Unknown group."
+msgstr ""
+
+#. translators: %s: comma-separated setting keys.
+#: app/Abilities/Media/GetSettings.php:243
+#, php-format
+msgid "These settings are not available through MCP: %s. Call tsmlt/get-settings without keys to see the available ones."
+msgstr ""
+
+#. translators: %d: maximum number of keys.
+#: app/Abilities/Media/GetSettings.php:270
+#, php-format
+msgid "keys must list 1 to %d setting keys."
+msgstr ""
+
+#: app/Abilities/Media/GetSettings.php:275
+msgid "Setting keys use lower-case letters, digits and underscores only."
+msgstr ""
+
+#: app/Abilities/Media/GetSettings.php:282
+msgid "Each key may be listed once."
+msgstr ""
+
+#: app/Abilities/Media/GetThumbnailRegenerationStatus.php:54
+msgid "Get thumbnail regeneration status"
+msgstr ""
+
+#: app/Abilities/Media/GetThumbnailRegenerationStatus.php:63
+msgid "Return the progress of the thumbnail regeneration job, started by tsmlt/regenerate-thumbnails (job_type selected) or on the Regenerate page (library): job_id, status (idle, running, done or cancelled), stale (running but no progress for 15 minutes and no background step scheduled), total, processed, succeeded, skipped, failed, remaining, percent, whether the next background (WP-Cron) step is scheduled, when it started and was last updated (UTC), and recent per-image results (attachment ID, regenerated, skipped or failed, and a reason code) for images you may read; others are counted in hidden. Error messages and file names are not returned. Read-only; never changes or advances the job."
+msgstr ""
+
+#: app/Abilities/Media/GetThumbnailStatus.php:88
+msgid "Get thumbnail status"
+msgstr ""
+
+#: app/Abilities/Media/GetThumbnailStatus.php:95
+msgid "Return the thumbnail (generated image size) status of 1 to 50 attachments. status: complete, missing_sizes (registered sizes the image is large enough for are not generated), missing_files (a generated size is recorded but its file is gone), no_metadata (WordPress has no image data), not_applicable (SVG or not an image), file_missing (the image file itself is gone), not_found or forbidden. With the image's width and height, the original's dimensions for scaled uploads, each recorded size (name, dimensions, MIME type, file size, whether its file exists and whether the size is still registered), the missing sizes with their registered dimensions, and the sizes left out because they are disabled in Media Library Tools. Missing sizes are computed from the current registered sizes. Read-only; never regenerates or deletes anything."
+msgstr ""
+
+#: app/Abilities/Media/GetUsageScanStatus.php:54
+msgid "Get usage scan status"
+msgstr ""
+
+#: app/Abilities/Media/GetUsageScanStatus.php:61
+msgid "Return the status of the Used Where scan that records where media is used: state (idle = never started or cleared, queued, running, complete, cancelled, error), complete, processed and total posts, start and last-update times, whether it is stalled (no progress for over 3 minutes; call tsmlt/start-usage-scan to resume it) and whether it failed. Poll this after tsmlt/start-usage-scan until the state is complete, cancelled or error; only after complete can tsmlt/get-media-usage report media as not used. Read-only; never starts or resumes a scan."
+msgstr ""
+
+#: app/Abilities/Media/ListExifPrivacyResults.php:111
+msgid "List EXIF privacy results"
+msgstr ""
+
+#: app/Abilities/Media/ListExifPrivacyResults.php:118
+msgid "List media by the result of the completed EXIF privacy scan, one page at a time. result sensitive (default) lists media whose EXIF holds location (GPS), camera make or model, date taken, author or copyright data, with the categories found (never their values or coordinates); category narrows it to one category, for example gps. Other results: exif_no_sensitive, no_exif, unsupported (a format whose EXIF is not read: anything but JPEG and TIFF, WebP included), missing_file, unreadable, no_extension (the server cannot read EXIF), not_scanned (not reached by the scan, for example uploaded after it started). Media not listed as sensitive is not necessarily safe: check the other results. Requires a completed scan: start it with tsmlt/start-exif-privacy-scan and poll tsmlt/get-exif-privacy-scan-status. Read-only."
+msgstr ""
+
+#: app/Abilities/Media/ListExifPrivacyResults.php:268
+msgid "No completed EXIF privacy scan, so there are no results to list yet. Start one with tsmlt/start-exif-privacy-scan, poll tsmlt/get-exif-privacy-scan-status until it is complete, then list again."
+msgstr ""
+
+#: app/Abilities/Media/ListExifPrivacyResults.php:311
+msgid "The EXIF scan changed while this page was read. Check tsmlt/get-exif-privacy-scan-status, then list again."
+msgstr ""
+
+#: app/Abilities/Media/ListExifPrivacyResults.php:408
+msgid "result must be one of the listed results; category (gps, camera, date_taken, author or copyright) only with result sensitive; page 1 to 10000; per_page 1 to 100."
+msgstr ""
+
+#: app/Abilities/Media/ListImageSizes.php:51
+msgid "List image sizes"
+msgstr ""
+
+#: app/Abilities/Media/ListImageSizes.php:60
+msgid "List every registered image size (the sizes WordPress makes from each uploaded image): name, width and height in pixels (0 means not limited), whether it is cropped (and the crop position when one is set), its source (core: WordPress; media_library_tools: a custom size made in Media Library Tools Pro, which tsmlt/update-image-size and tsmlt/unregister-image-size can change; other: registered by the theme or another plugin), and whether it is disabled on the Image Sizes page (registered but not made on upload). Read-only."
+msgstr ""
+
+#: app/Abilities/Media/ListMediaGroups.php:80
+msgid "List media groups"
+msgstr ""
+
+#: app/Abilities/Media/ListMediaGroups.php:87
+msgid "List the media library groups (the Groups used to organise media), with each group's ID, name, parent group ID and number of media items. Filter by search (part of the name, case-insensitive) and/or id (one exact group); when both are given a group must match both. Several groups can share a name under different parents, so check the parent before using an ID. Use the returned ID as group_id in tsmlt/search-media or in tsmlt/set-media-groups. Read-only."
+msgstr ""
+
+#: app/Abilities/Media/ListMediaUsage.php:101
+msgid "List media by usage"
+msgstr ""
+
+#: app/Abilities/Media/ListMediaUsage.php:108
+msgid "List media by usage, one page at a time: status used (a usage is recorded), unused (no usage recorded, and a complete, verified usage scan covered it) or unknown (anything that cannot be called used or unused, for example media uploaded after the scan started or a scan whose coverage is not verified; never treat unknown as unused). Each item has its ID, title, file name, MIME type and usage status; used items add the usage types and the number of posts using them (details per item with tsmlt/get-media-usage), unknown items add the reason codes. Needs a completed usage scan: first start one with tsmlt/start-usage-scan, poll tsmlt/get-usage-scan-status until it is complete, then list. Use page and total_pages to go through all results. Read-only: never starts a scan or changes results."
+msgstr ""
+
+#: app/Abilities/Media/ListMediaUsage.php:274
+msgid "No completed usage scan, so media cannot be listed by usage yet. Start one with tsmlt/start-usage-scan, poll tsmlt/get-usage-scan-status until it is complete, then list again."
+msgstr ""
+
+#: app/Abilities/Media/ListMediaUsage.php:321
+msgid "The usage scan changed while this page was read. Check tsmlt/get-usage-scan-status, then list again."
+msgstr ""
+
+#: app/Abilities/Media/ListMediaUsage.php:375
+msgid "status must be used, unused or unknown; page 1 to 10000; per_page 1 to 100."
+msgstr ""
+
+#: app/Abilities/Media/ListTrashedMedia.php:77
+msgid "List trashed media"
+msgstr ""
+
+#: app/Abilities/Media/ListTrashedMedia.php:86
+msgid "List media in the WordPress trash, most recently changed first, one page at a time (use page and total_pages). Each item gives its ID, title, alt text, caption, MIME type, URL (empty while the plugin hides trashed media), upload date, when it was trashed (trashed_at) and the earliest time WordPress's daily trash cleanup may delete it permanently (purge_at, EMPTY_TRASH_DAYS after trashed_at). Trashed media you cannot read is only counted in hidden. Use tsmlt/restore-media to restore. Read-only."
+msgstr ""
+
+#: app/Abilities/Media/PreviewCompression.php:59
+msgid "Preview image compression"
+msgstr ""
+
+#: app/Abilities/Media/PreviewCompression.php:68
+msgid "Check an image compression run before starting it, and get the confirmation_token tsmlt/compress-media requires. scope \"selected\" (default) checks 1 to 20 ids; scope \"library\" counts the supported images of the whole library. Per image: ready, already_compressed (skipped unless include_compressed is true), unsupported (JPEG, PNG and WebP only), file_missing, locked (being compressed, converted or having its EXIF removed), not_found or forbidden. mode: high_quality, balanced or maximum (default: the Compress Images setting). quality (1-100), backup_originals: true and compress_generated_sizes: true need Media Library Tools Pro and are refused otherwise. Returns the effective settings, whether the result can be undone (reversible: only when a backup of the original is kept, a Pro feature; otherwise compression permanently replaces the image file), the per-job limit (20 images on Free; 0 means no limit) and, when something is ready, a token that works once, for you, within 10 minutes. Show the user the items, settings and whether it is reversible, and ask them to confirm before calling tsmlt/compress-media. Changes no image; it only stores the short-lived token."
+msgstr ""
+
+#: app/Abilities/Media/PreviewCompression.php:286
+#: app/Abilities/Media/PreviewMediaConversion.php:268
+#: app/Abilities/Media/PreviewMediaRename.php:318
+#: app/Abilities/Media/PreviewThumbnailRegeneration.php:209
+#: app/Abilities/Media/PreviewTrashMedia.php:225
+msgid "The confirmation token could not be stored. Try again."
+msgstr ""
+
+#: app/Abilities/Media/PreviewCompression.php:318
+msgid "Nothing is ready to compress, so no token was issued."
+msgstr ""
+
+#: app/Abilities/Media/PreviewCompression.php:321
+msgid "A backup of each original is kept, so the result can be restored in WordPress Admin."
+msgstr ""
+
+#: app/Abilities/Media/PreviewCompression.php:322
+msgid "No backup is kept: compression permanently replaces each image file and cannot be undone."
+msgstr ""
+
+#: app/Abilities/Media/PreviewCompression.php:323
+msgid "Ask the user to confirm, then call tsmlt/compress-media with the confirmation_token and confirm: true. Compression runs in the background; follow it with tsmlt/get-compression-job-status."
+msgstr ""
+
+#: app/Abilities/Media/PreviewCompression.php:325
+#: app/Abilities/Media/PreviewMediaConversion.php:286
+msgid "A compression or conversion job is running now; wait for it to finish (the token stays valid for 10 minutes)."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaConversion.php:57
+msgid "Preview image conversion"
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaConversion.php:66
+msgid "Check converting 1 to 20 images to WebP and/or AVIF copies before starting it, and get the confirmation_token tsmlt/convert-media requires. The whole library cannot be converted through MCP. formats: webp (default) and/or avif. AVIF, quality (per format, 1-100) and generated_sizes: true need Media Library Tools Pro and are refused without it (never replaced by WebP or the preset quality); a format this server cannot produce is refused too. Per image: ready, already_converted (left out unless include_converted is true), same_format (already in every requested format), unsupported (JPEG, PNG and WebP only), file_missing, name_conflict (a file with the copy's name exists that is not this image's own copy; it is never replaced), locked (being converted, compressed, regenerated or having its EXIF removed), not_found (missing, deleted, trashed or not readable for you) or forbidden. Copies are extra files next to the image; the image itself is not changed. A token is issued only when at least one image is ready; it works once, for you, within 10 minutes. Ask the user to confirm before calling tsmlt/convert-media. Changes no image; it only stores the short-lived token."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaConversion.php:286
+msgid "Ask the user to confirm, then call tsmlt/convert-media with the confirmation_token and confirm: true. Conversion runs in the background; follow it with tsmlt/get-compression-job-status (job_type conversion) and see each image with tsmlt/get-conversion-status."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaConversion.php:287
+msgid "No image is ready to convert, so no token was issued."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaRename.php:98
+msgid "Preview media rename"
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaRename.php:105
+msgid "Preview renaming the files of 1 to 20 attachments to names you type (the Rename page's single rename and Bulk Rename with your own names), without renaming anything. Find attachments first with tsmlt-search-media (its filename input matches part of a file name and returns each attachment's id and filename). items: a list of { id, filename } or, with Media Library Tools Pro, { id, strategy } where strategy is post_title (the attached post's title), sku (the attached WooCommerce product's SKU) or alt_text (the image's alt text), with the Pro rename prefix and suffix; give filename or strategy, not both. Per item: status (ready, unchanged, invalid_filename, pro_strategy_not_supported, invalid_id, duplicate_id, not_found, forbidden, file_missing, remote_storage, original_missing, locked, name_unavailable; for a strategy also pro_required, no_parent_post, woocommerce_inactive, no_sku, no_alt_text, empty_name), the strategy and the name it made, the current file name and the exact file name a rename would give it (the current extension is always kept, a typed extension is ignored, the -scaled or -rotated ending of a scaled or rotated upload is kept, and a \"-1\"-style number is added when the name is taken), the new name of the full-size original of a scaled or rotated upload (renamed too), whether sanitizing changed the typed name, and what a rename would affect: generated sizes (made again under the new name), the full-size original, pre-edit backup sizes (left with their old names) and whether links in post content would be updated. The strategy keywords of the Rename page typed as a filename are refused (use strategy instead), and AI names are not made here (write the name yourself and pass it as filename). When at least one item is ready, returns a confirmation_token for tsmlt/rename-media (works once, for you, within 10 minutes). Changes nothing in the media library."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaRename.php:344
+msgid "No item is ready to rename, so no token was issued."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaRename.php:346
+msgid "Renaming changes file names and URLs; links are updated only in post content, excerpts and Elementor data. Ask the user to confirm, then call tsmlt/rename-media with the confirmation_token and confirm: true. One item is renamed at once; several run in the background (follow with tsmlt/get-media-rename-status)."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaRename.php:348
+msgid "A bulk rename is running now; wait for it to finish (the token stays valid for 10 minutes)."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaRename.php:382
+msgid "items must be a list of 1 to 20 objects with id and filename (or strategy)."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaRename.php:388
+msgid "Each item needs an id and either a filename or a strategy (not both), and nothing else."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaRename.php:392
+msgid "strategy must be post_title, sku or alt_text."
+msgstr ""
+
+#: app/Abilities/Media/PreviewMediaRename.php:402
+msgid "Each item needs an id and a filename of 1 to 200 characters, and nothing else."
+msgstr ""
+
+#: app/Abilities/Media/PreviewThumbnailRegeneration.php:56
+msgid "Preview thumbnail regeneration"
+msgstr ""
+
+#: app/Abilities/Media/PreviewThumbnailRegeneration.php:65
+msgid "Check whether the thumbnails (image sizes) of 1 to 20 images can be regenerated, and get the confirmation_token tsmlt/regenerate-thumbnails requires. The whole library cannot be regenerated through MCP. Per image: ready, not_found (missing, deleted, trashed or not readable for you), forbidden (you may not edit it), not_image, file_missing (the file is missing or unreadable), remote_storage (stored off this server), original_missing (a scaled or rotated upload whose full-size original is missing or unreadable) or locked (being compressed, converted, regenerated or having its EXIF removed). Also per image: upload_copy (scaled or rotated when WordPress keeps the full-size original; sizes are then made from that original, which is kept), and whether it was compressed or converted (those sizes are replaced, and WebP/AVIF copies of sizes may become outdated). Returns the sizes that would be made and the sizes disabled in Media Library Tools (not made; their files are kept). Regeneration is not reversible: the existing size files are replaced. A token is issued only when at least one image is ready; it works once, for you, within 10 minutes. Show the user the result and ask them to confirm before calling tsmlt/regenerate-thumbnails. Changes no image; it only stores the short-lived token."
+msgstr ""
+
+#: app/Abilities/Media/PreviewThumbnailRegeneration.php:238
+msgid "No image is ready to regenerate, so no token was issued."
+msgstr ""
+
+#: app/Abilities/Media/PreviewThumbnailRegeneration.php:240
+msgid "Regeneration is not reversible: the existing size files of these images are replaced. Ask the user to confirm, then call tsmlt/regenerate-thumbnails with the confirmation_token and confirm: true. It runs in the background; follow it with tsmlt/get-thumbnail-regeneration-status."
+msgstr ""
+
+#: app/Abilities/Media/PreviewThumbnailRegeneration.php:242
+msgid "A regeneration job is running now; wait for it to finish (the token stays valid for 10 minutes)."
+msgstr ""
+
+#: app/Abilities/Media/PreviewTrashMedia.php:62
+msgid "Preview moving media to the trash"
+msgstr ""
+
+#: app/Abilities/Media/PreviewTrashMedia.php:71
+msgid "Check whether media can be moved to the WordPress trash, and get the confirmation_token tsmlt/trash-media requires. Up to 20 IDs. An item is eligible only when: trash is enabled (EMPTY_TRASH_DAYS above 0), you may delete it, it is in the media library (not already trashed), it is not the site icon or logo, and the latest Used Where scan is complete, verified and found it unused (usage \"unused\"; used or unknown media is refused: run tsmlt/start-usage-scan and wait for it to finish if usage is unknown; usage is also unknown while a saved post's usage rescan is pending or running, so try again once WP-Cron has run it). A token is issued only when every ID is eligible; preview again with only the eligible IDs otherwise. The token works once, for the same user and exactly the same IDs, within 10 minutes, and only while the same usage scan is current. Show the user the items and ask them to confirm before trashing. Trashed media stops showing on the site and WordPress deletes it permanently after EMPTY_TRASH_DAYS days unless restored (tsmlt/restore-media). Changes no media; it only stores the short-lived token."
+msgstr ""
+
+#: app/Abilities/Media/PreviewTrashMedia.php:186
+#: app/Abilities/Media/RestoreMedia.php:145
+msgid "Only ids is accepted."
+msgstr ""
+
+#: app/Abilities/Media/PreviewTrashMedia.php:190
+#: app/Abilities/Media/RestoreMedia.php:149
+#: app/Abilities/Media/TrashMedia.php:161
+#: app/Modules/Compress/Conversion/McpConversion.php:164
+#: app/Modules/Compress/McpCompression.php:188
+msgid "ids must be a list of 1 to 20 distinct attachment IDs (positive integers)."
+msgstr ""
+
+#: app/Abilities/Media/PreviewTrashMedia.php:196
+msgid "The usage records could not be read. Try again."
+msgstr ""
+
+#: app/Abilities/Media/PreviewTrashMedia.php:235
+msgid "Every item is eligible. Ask the user to confirm, then call tsmlt/trash-media with exactly these ids and the confirmation_token."
+msgstr ""
+
+#: app/Abilities/Media/PreviewTrashMedia.php:236
+msgid "No token: not every item is eligible. Nothing was changed. Preview again with only the eligible IDs to trash them."
+msgstr ""
+
+#: app/Abilities/Media/RegenerateThumbnailsAbility.php:57
+msgid "Regenerate thumbnails"
+msgstr ""
+
+#: app/Abilities/Media/RegenerateThumbnailsAbility.php:66
+msgid "Start regenerating the thumbnails of the images a tsmlt/preview-thumbnail-regeneration call found ready. Requires its confirmation_token (works once, for the same user, within 10 minutes) and confirm: true; only call this after the user confirmed the preview. Refused while a regeneration job is running (the token is then kept). Everything is checked again: images no longer ready are left out and reported, and the run is refused if the image sizes changed since the preview. The images are regenerated in the background, never in this request; follow the job with tsmlt/get-thumbnail-regeneration-status and stop it with tsmlt/cancel-thumbnail-regeneration. Not reversible: existing size files are replaced."
+msgstr ""
+
+#: app/Abilities/Media/RegenerateThumbnailsAbility.php:167
+msgid "Pass the confirmation_token from tsmlt/preview-thumbnail-regeneration and confirm: true."
+msgstr ""
+
+#: app/Abilities/Media/RegenerateThumbnailsAbility.php:172
+msgid "A thumbnail regeneration job is already running. Nothing was started; the confirmation token was not used. Try again when tsmlt/get-thumbnail-regeneration-status no longer reports it running."
+msgstr ""
+
+#: app/Abilities/Media/RegenerateThumbnailsAbility.php:180
+msgid "The image sizes changed since the preview. Nothing was started; run tsmlt/preview-thumbnail-regeneration again."
+msgstr ""
+
+#: app/Abilities/Media/RegenerateThumbnailsAbility.php:199
+msgid "None of the previewed images is ready to regenerate any more. Nothing was started."
+msgstr ""
+
+#: app/Abilities/Media/RegenerateThumbnailsAbility.php:205
+msgid "A thumbnail regeneration job started meanwhile. Nothing was started; run tsmlt/preview-thumbnail-regeneration again when it has finished."
+msgstr ""
+
+#: app/Abilities/Media/RegenerateThumbnailsAbility.php:206
+msgid "The regeneration job could not be started. Nothing was changed."
+msgstr ""
+
+#: app/Abilities/Media/RegenerateThumbnailsAbility.php:216
+msgid "Thumbnail regeneration started in the background. Follow it with tsmlt/get-thumbnail-regeneration-status; per-image thumbnail status is available from tsmlt/get-thumbnail-status."
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:59
+msgid "Rename media files"
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:68
+msgid "Rename the media files a tsmlt/preview-media-rename call found ready, to the names typed there. Requires its confirmation_token (works once, for the same user, within 10 minutes) and confirm: true; only call this after the user confirmed the preview. Refused while a bulk rename is running (the token is then kept). Everything is checked again; items no longer ready are reported with their status and not renamed, and a taken name may get a \"-1\"-style number. One item is renamed in this request (mode single, with its result); several are renamed in the background (mode bulk, with a job_id: follow with tsmlt/get-media-rename-status, stop with tsmlt/cancel-media-rename). The full-size original of a scaled or rotated upload is renamed too, sizes are made again under the new name, and links are updated in post content, excerpts and Elementor data (failures reported in content_errors). Not undone automatically."
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:180
+msgid "Pass the confirmation_token from tsmlt/preview-media-rename and confirm: true."
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:223
+msgid "None of the previewed items is ready to rename any more. Nothing was renamed; see each item's status."
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:236
+msgid "A bulk rename started meanwhile. Nothing was renamed; run tsmlt/preview-media-rename again when it has finished."
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:237
+msgid "The bulk rename could not be started. Nothing was renamed."
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:243
+msgid "The rename started in the background. Follow it with tsmlt/get-media-rename-status (per-item results appear as items are renamed); stop it with tsmlt/cancel-media-rename."
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:298
+msgid "The file was not renamed; see the item's result and code."
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:300
+msgid "The file was renamed."
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:302
+msgid "Its sizes could not be made again under the new name; the old size files were kept and still work."
+msgstr ""
+
+#: app/Abilities/Media/RenameMedia.php:305
+msgid "Some links in content could not be updated."
+msgstr ""
+
+#: app/Abilities/Media/RestoreMedia.php:68
+msgid "Restore trashed media"
+msgstr ""
+
+#: app/Abilities/Media/RestoreMedia.php:77
+msgid "Restore media from the WordPress trash (find IDs with tsmlt/list-trashed-media). Up to 20 IDs; each is handled on its own and reported: restored, not_trashed (it was not in the trash; nothing changed), refused (not_available: missing, not media, or you may not restore it; in_progress while another request is trashing or restoring it), blocked (another plugin stopped it) or failed (update_failed when WordPress could not update it, and it stays in the trash with its trash date; changed_during_call when something changed it back). Restored media is back in the library and shown on the site again. Nothing is rolled back if some fail."
+msgstr ""
+
+#: app/Abilities/Media/SearchMedia.php:119
+msgid "Search media"
+msgstr ""
+
+#: app/Abilities/Media/SearchMedia.php:126
+msgid "Search the media library and return one page of attachments with their ID, title, alt text, caption, MIME type, URL and upload date. Filter by search phrase (title, caption, description), filename (part of the file name, case-insensitive, without folders), MIME type, missing alt text (combine missing_alt with mime_type \"image\" to find images that need alt text), group_id (media assigned directly to that group; find IDs with tsmlt/list-media-groups), or attached (true: attached to a post, i.e. uploaded to or set as attached to one; false: unattached). Attached does not mean the media is used in content: a file can be used without being attached, and attached without being used. Also by ids (1 to 100 media IDs the user gave; IDs not returned are listed in missing_ids), or by a post, page or WooCommerce product, given by content_id, content_title or content_url (a page, post or product URL of this site, as the user copied it from the browser; never fetched): media attached to it, its featured image, its product gallery, and media inserted in its content with WordPress image, gallery, cover or media-and-text blocks (nested ones too), classic editor images (wp-image classes, or an image address that is a file of this site's uploads) or [gallery] shortcodes, and for pages built with Elementor the images of its widgets and sections (image, image gallery, basic gallery, backgrounds and other media fields saved with the page). Not every image visible on a page can be found: images output by the theme, widgets, shortcodes or other page builders, CSS backgrounds outside Elementor, and images hosted on other sites or not in the Media Library are not. When content_title matches several items, no media is returned and content_candidates lists them: ask the user which one. Each result has its file name, to tell similar images apart. Read-only."
+msgstr ""
+
+#: app/Abilities/Media/SearchMedia.php:404
+msgid "No post, page or product with that ID, title or URL was found that you can read. A URL must be a page, post or product URL of this site. Check it, or search media by name instead."
+msgstr ""
+
+#: app/Abilities/Media/SearchMedia.php:493
+msgid "filename must be part of a file name: 1 to 200 characters, without folders (\"/\" or \"\\\") or control characters."
+msgstr ""
+
+#: app/Abilities/Media/SearchMedia.php:505
+msgid "mime_type must be a top-level type such as \"image\" or a MIME type known to WordPress."
+msgstr ""
+
+#: app/Abilities/Media/SearchMedia.php:528
+msgid "attached must be true or false."
+msgstr ""
+
+#: app/Abilities/Media/SearchMedia.php:541
+msgid "ids must be 1 to 100 different media IDs."
+msgstr ""
+
+#: app/Abilities/Media/SearchMedia.php:551
+msgid "Give one of content_id, content_title or content_url."
+msgstr ""
+
+#: app/Abilities/Media/SearchMedia.php:559
+msgid "content_url must be the URL of a page, post or product of this site."
+msgstr ""
+
+#: app/Abilities/Media/SearchMedia.php:567
+msgid "content_title must be a title."
+msgstr ""
+
+#: app/Abilities/Media/SetMediaGroups.php:90
+msgid "Set media groups"
+msgstr ""
+
+#: app/Abilities/Media/SetMediaGroups.php:97
+msgid "Change which media groups one attachment belongs to. mode \"add\" keeps its current groups and adds group_ids; \"remove\" removes only group_ids; \"replace\" makes group_ids its only groups (an empty list removes all of them). With \"add\" or \"remove\" an empty group_ids changes nothing. Every ID must be an existing group (find IDs with tsmlt/list-media-groups); groups are never created, and nothing changes if any ID is invalid. Returns the groups before and after, and whether anything changed. Does not change the file or any other attachment data."
+msgstr ""
+
+#: app/Abilities/Media/SetMediaGroups.php:210
+msgid "mode must be \"add\", \"remove\" or \"replace\"."
+msgstr ""
+
+#. translators: %d: maximum number of group IDs.
+#: app/Abilities/Media/SetMediaGroups.php:219
+#, php-format
+msgid "group_ids must be a list of at most %d group IDs."
+msgstr ""
+
+#: app/Abilities/Media/SetMediaGroups.php:232
+msgid "You are not allowed to assign media groups."
+msgstr ""
+
+#: app/Abilities/Media/SetMediaGroups.php:255
+msgid "The media groups could not be saved; the attachment keeps its previous groups."
+msgstr ""
+
+#: app/Abilities/Media/SetMediaGroups.php:362
+#: app/Abilities/Media/UpdateMediaMetadata.php:440
+msgid "You are not allowed to edit this attachment."
+msgstr ""
+
+#: app/Abilities/Media/StartDuplicateScan.php:73
+msgid "Start duplicate scan"
+msgstr ""
+
+#: app/Abilities/Media/StartDuplicateScan.php:80
+msgid "Start the duplicate scan, which compares the files of the media library to find duplicates. It runs in the background in batches (WP-Cron); this call only starts it and returns the status. If a scan is already running, nothing restarts and result is already_running; a stalled scan is resumed (result resumed). Files already checked are not read again. Then poll tsmlt/get-duplicate-scan-status every few seconds until complete is true, and list the duplicates with tsmlt/find-duplicate-media. Media files are never changed or deleted."
+msgstr ""
+
+#: app/Abilities/Media/StartDuplicateScan.php:167
+msgid "The duplicate scan could not be started. Try again, or start it under Media Library Tools > Duplicates."
+msgstr ""
+
+#: app/Abilities/Media/StartExifPrivacyScan.php:74
+msgid "Start EXIF privacy scan"
+msgstr ""
+
+#: app/Abilities/Media/StartExifPrivacyScan.php:81
+msgid "Start the EXIF privacy scan, which reads the EXIF of every media file and records, per image, whether it holds location (GPS), camera, date taken, author or copyright data (presence only). It runs in the background in batches (WP-Cron); this call only starts it and returns the status. If a scan is already running, nothing restarts and result is already_running; a stalled scan is resumed (result resumed). Then poll tsmlt/get-exif-privacy-scan-status every few seconds until complete is true, and list the findings with tsmlt/list-exif-privacy-results. Media files and their EXIF are never changed."
+msgstr ""
+
+#: app/Abilities/Media/StartExifPrivacyScan.php:168
+msgid "The EXIF scan could not be started. Try again, or start it on the EXIF Data page of Media Library Tools."
+msgstr ""
+
+#: app/Abilities/Media/StartUsageScan.php:98
+msgid "Start usage scan"
+msgstr ""
+
+#: app/Abilities/Media/StartUsageScan.php:105
+msgid "Start the Used Where scan, which records where each media item is used (featured images, content, page builders, custom fields, logo, menus, widgets, options). It runs in the background in small batches; this call only queues it. If a scan is already queued or running, nothing new starts and result is already_running; a stalled scan is resumed (result resumed). A new scan replaces the previous results as it runs, so until it completes tsmlt/get-media-usage reports items without a recorded usage as unknown. Poll tsmlt/get-usage-scan-status until the state is complete, cancelled or error. Media files are never changed and an image's existing attached post (Uploaded to) is kept; the scan only sets the attached post of an image that has none, to a post that uses it."
+msgstr ""
+
+#: app/Abilities/Media/StartUsageScan.php:225
+msgid "The usage scan could not be started. Try again, or start it under Media Library Tools > Used Where."
+msgstr ""
+
+#: app/Abilities/Media/TrashMedia.php:74
+msgid "Move media to the trash"
+msgstr ""
+
+#: app/Abilities/Media/TrashMedia.php:83
+msgid "Move media to the WordPress trash. Requires the confirmation_token from tsmlt/preview-trash-media for exactly the same IDs (any order), by the same user, within 10 minutes; the token works once. Only ask for this after the user confirmed the preview. Every rule of the preview is checked again, item by item right before it is trashed; an item that no longer qualifies is refused (usage_unknown while a saved post's usage rescan is pending or running). If the Used Where scan changed since the preview, nothing is trashed; if it changes during the call, the items not yet trashed are refused (scan_changed). Each item is reported: trashed, already_trashed (also when something else trashed it during the call), refused (with a reason; in_progress while another request is trashing or restoring it), blocked (another plugin stopped it) or failed (update_failed when WordPress could not update it; changed_during_call when something changed it back); nothing is rolled back if some fail. Trashed media stops showing on the site at once, can be restored with tsmlt/restore-media, and is deleted permanently by WordPress after EMPTY_TRASH_DAYS days. This tool never deletes media permanently."
+msgstr ""
+
+#: app/Abilities/Media/TrashMedia.php:157
+msgid "Only ids and confirmation_token are accepted."
+msgstr ""
+
+#: app/Abilities/Media/TrashMedia.php:167
+msgid "Trash is disabled on this site (EMPTY_TRASH_DAYS is 0 or less), so media cannot be moved to the trash. Nothing was changed."
+msgstr ""
+
+#: app/Abilities/Media/TrashMedia.php:172
+msgid "Nothing was changed."
+msgstr ""
+
+#: app/Abilities/Media/TrashMedia.php:182
+msgid "The usage records could not be read. Nothing was changed; preview again."
+msgstr ""
+
+#: app/Abilities/Media/TrashMedia.php:296
+msgid "The Used Where scan changed since the preview, so its results may differ. Nothing was changed; run tsmlt/preview-trash-media again."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaGroup.php:84
+msgid "Rename media group"
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaGroup.php:91
+msgid "Rename one media library group by ID (find IDs with tsmlt/list-media-groups). Only the name changes: the group keeps its ID, slug and URL, parent group and media. name is plain text (HTML is removed). A name another group already has under the same parent (ignoring case) is refused and the error names that group's ID. Returns the group after the change, its previous name, and whether anything changed. Groups cannot be deleted or moved with these tools."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaGroup.php:186
+msgid "Only id and name are accepted."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaGroup.php:195
+msgid "id must be a group ID."
+msgstr ""
+
+#. translators: %d: existing group ID.
+#: app/Abilities/Media/UpdateMediaGroup.php:237
+#, php-format
+msgid "Another group with this name already exists under the same parent (ID %d)."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaGroup.php:329
+msgid "You are not allowed to rename media groups."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaGroup.php:355
+msgid "The media group could not be renamed; it keeps its previous name."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaMetadata.php:124
+msgid "Update media metadata"
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaMetadata.php:131
+msgid "Update the title, alt text, caption and/or description of one media library attachment by ID. Only the fields you supply are changed; omitted fields are left as they are, and an empty string clears a field. Does not rename or move the file. Optionally pass \"expected\" with the current value of fields you are changing, exactly as tsmlt/get-media-details returned it; if any of them has changed since, nothing is saved and a conflict error is returned. Returns which fields changed, their previous values, and the updated media summary."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaMetadata.php:368
+msgid "expected must be an object of field values."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaMetadata.php:378
+msgid "expected may only contain title, alt_text, caption or description, as strings."
+msgstr ""
+
+#. translators: %s: field name.
+#: app/Abilities/Media/UpdateMediaMetadata.php:386
+#, php-format
+msgid "expected names %s, which is not being updated. Only name fields you are changing."
+msgstr ""
+
+#. translators: %s: comma-separated field names.
+#: app/Abilities/Media/UpdateMediaMetadata.php:403
+#, php-format
+msgid "Nothing was saved: the stored value of %s has changed since it was read. Fetch the media again and retry."
+msgstr ""
+
+#. translators: %s: field name.
+#: app/Abilities/Media/UpdateMediaMetadata.php:465
+#, php-format
+msgid "%s must be a string within the allowed length."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaMetadata.php:477
+msgid "Supply at least one of title, alt_text, caption or description."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaMetadata.php:569
+msgid "The alt text could not be saved. The other fields saved by this request were restored, so nothing was changed."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaMetadata.php:570
+msgid "The alt text could not be saved. Nothing was changed."
+msgstr ""
+
+#. translators: %s: field names.
+#: app/Abilities/Media/UpdateMediaMetadata.php:579
+#, php-format
+msgid "The alt text could not be saved, and these fields could not be restored, so they remain changed: %s. Fetch the media to check."
+msgstr ""
+
+#: app/Abilities/Media/UpdateMediaMetadata.php:602
+msgid "The media could not be updated. Fields processed before the failure may already have been saved; fetch the media to check."
+msgstr ""
+
 #: app/Abs/Discount.php:222
 msgid "Dismiss"
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:162
+#. translators: %s: provider names, e.g. "Gemini".
+#: app/Controllers/Admin/Api.php:175
+#, php-format
+msgid "Settings saved, but the %s API key was not saved: this server cannot encrypt API keys (the PHP sodium extension and WordPress's sodium_compat library are both unavailable). Your existing keys were not changed. Please ask your host to enable the PHP sodium extension."
+msgstr ""
+
+#. translators: %s: provider names, e.g. "Gemini".
+#: app/Controllers/Admin/Api.php:187
+#, php-format
+msgid "Settings saved, but the %s API key could not be saved securely. Please try again."
+msgstr ""
+
+#: app/Controllers/Admin/Api.php:196
 msgid "Settings saved."
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:479
-#: app/Controllers/Admin/Api.php:592
-#: app/Modules/Rename/RenameModule.php:43
-#: app/Modules/Rename/RenameModule.php:157
+#: app/Controllers/Admin/Api.php:607
+#: app/Controllers/Admin/Api.php:748
+#: app/Modules/Rename/RenameModule.php:51
+#: app/Modules/Rename/RenameModule.php:180
 #: app/Modules/Rubbish/RubbishScanner.php:192
 #: app/Modules/Rubbish/RubbishScanner.php:211
 msgid "Update failed. Please try to fix"
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:495
-#: app/Controllers/Admin/Api.php:591
+#: app/Controllers/Admin/Api.php:623
+#: app/Controllers/Admin/Api.php:747
 msgid "Updated. Be happy."
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:510
+#: app/Controllers/Admin/Api.php:642
+#: app/Controllers/Admin/Api.php:664
 msgid "Done. Be happy."
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:524
+#. translators: 1: items moved, 2: items requested.
+#: app/Controllers/Admin/Api.php:646
+#, php-format
+msgid "Moved %1$d of %2$d items to the trash. The others were skipped: not media, already in the trash, or you may not delete them."
+msgstr ""
+
+#. translators: 1: items restored, 2: items requested.
+#: app/Controllers/Admin/Api.php:668
+#, php-format
+msgid "Restored %1$d of %2$d items. The others were skipped: not media, not in the trash, or you may not restore them."
+msgstr ""
+
+#: app/Controllers/Admin/Api.php:686
 msgid "Deleted. Be happy."
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:525
+#: app/Controllers/Admin/Api.php:687
 msgid "Deleted failed. Please try to fix"
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:604
-#: app/Controllers/Admin/Api.php:614
-msgid "This feature requires the Pro plugin."
+#: app/Controllers/Admin/McpDocsPage.php:212
+msgid "a must-use plugin"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:263
+#: app/Controllers/Admin/McpDocsPage.php:318
+msgid "Requirements"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:264
+#: app/Controllers/Admin/McpDocsPage.php:337
+msgid "Available tools"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:265
+#: app/Controllers/Admin/McpDocsPage.php:681
+msgid "Endpoints"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:266
+#: app/Controllers/Admin/McpDocsPage.php:762
+msgid "Usage examples"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:267
+#: app/Controllers/Admin/McpDocsPage.php:771
+msgid "Access control"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:268
+#: app/Controllers/Admin/McpDocsPage.php:800
+msgid "Important notes"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:269
+#: app/Controllers/Admin/McpDocsPage.php:810
+msgid "Troubleshooting"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:280
+#: app/Controllers/Admin/McpPage.php:102
+msgid "Sorry, you are not allowed to access this page."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:299
+msgid "Reference for the Media Library Tools MCP integration: the tools AI assistants can use, what they may change, who can use them, and how to fix common problems."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:302
+msgid "Setting up a client? Connection URLs, prompts and configurations are on the Connection tab."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:303
+msgid "Open the Connection tab"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:308
+#: app/Controllers/Admin/McpDocsPage.php:309
+msgid "On this page"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:320
+msgid "WordPress 6.9 or newer (the Abilities API is part of WordPress core from 6.9)."
+msgstr ""
+
+#. translators: %s: link to the MCP Adapter plugin on WordPress.org.
+#: app/Controllers/Admin/McpDocsPage.php:326
+#, php-format
+msgid "The official %s plugin, installed and active. Tested with version 0.7.0."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:332
+msgid "A WordPress administrator account (the manage_options capability)."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:341
+#: app/Controllers/Admin/McpDocsPage.php:727
+msgid "Tool"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:342
+#: app/Controllers/Admin/McpDocsPage.php:728
+msgid "What it does"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:343
+msgid "Changes data"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:349
+msgid "Lists matching attachments, one page at a time (up to 50 per page). Filter by text, part of the file name (filename), MIME type, Group (group_id), attached or unattached to a post (attached — not whether the media is used in content), or missing alt text."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:350
+#: app/Controllers/Admin/McpDocsPage.php:355
+#: app/Controllers/Admin/McpDocsPage.php:360
+#: app/Controllers/Admin/McpDocsPage.php:370
+#: app/Controllers/Admin/McpDocsPage.php:385
+#: app/Controllers/Admin/McpDocsPage.php:395
+#: app/Controllers/Admin/McpDocsPage.php:400
+#: app/Controllers/Admin/McpDocsPage.php:410
+#: app/Controllers/Admin/McpDocsPage.php:415
+#: app/Controllers/Admin/McpDocsPage.php:425
+#: app/Controllers/Admin/McpDocsPage.php:435
+#: app/Controllers/Admin/McpDocsPage.php:440
+#: app/Controllers/Admin/McpDocsPage.php:460
+#: app/Controllers/Admin/McpDocsPage.php:465
+#: app/Controllers/Admin/McpDocsPage.php:475
+#: app/Controllers/Admin/McpDocsPage.php:485
+#: app/Controllers/Admin/McpDocsPage.php:490
+#: app/Controllers/Admin/McpDocsPage.php:500
+#: app/Controllers/Admin/McpDocsPage.php:510
+#: app/Controllers/Admin/McpDocsPage.php:520
+#: app/Controllers/Admin/McpDocsPage.php:530
+#: app/Controllers/Admin/McpDocsPage.php:545
+#: app/Controllers/Admin/McpDocsPage.php:550
+#: app/Controllers/Admin/McpDocsPage.php:555
+#: app/Controllers/Admin/McpDocsPage.php:560
+#: app/Controllers/Admin/McpDocsPage.php:565
+#: app/Controllers/Admin/McpDocsPage.php:570
+#: app/Controllers/Admin/McpDocsPage.php:575
+#: app/Controllers/Admin/McpDocsPage.php:580
+#: app/Controllers/Admin/McpDocsPage.php:585
+#: app/Controllers/Admin/McpDocsPage.php:600
+#: app/Controllers/Admin/McpDocsPage.php:610
+#: app/Controllers/Admin/McpDocsPage.php:620
+#: app/Controllers/Admin/McpDocsPage.php:630
+#: app/Controllers/Admin/McpDocsPage.php:640
+#: app/Controllers/Admin/McpDocsPage.php:645
+msgid "No"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:354
+msgid "Returns one attachment's title, alt text, caption, description, URL, MIME type, file name, dimensions, file size, image sizes, attached post, and upload date."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:359
+msgid "Returns one image's camera and lens make and model, software, dates taken and digitized, ISO, aperture, shutter speed, focal length, exposure program and mode, metering mode, white balance, flash and description, from the JPEG file or values saved in the EXIF editor. Never location, time zone offsets, copyright or artist."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:364
+msgid "Changes only the fields you send: title, alt text, caption, description. An empty string clears a field."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:365
+#: app/Controllers/Admin/McpDocsPage.php:375
+#: app/Controllers/Admin/McpDocsPage.php:380
+#: app/Controllers/Admin/McpDocsPage.php:420
+#: app/Controllers/Admin/McpDocsPage.php:455
+#: app/Controllers/Admin/McpDocsPage.php:590
+#: app/Controllers/Admin/McpDocsPage.php:615
+msgid "Yes"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:369
+msgid "Lists media Groups with their ID, name, parent Group and number of media items; filter by name or ID."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:374
+msgid "Creates one media Group, at the top level or under an existing Group. A name already used under the same parent is refused."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:379
+msgid "Renames one media Group; its ID, slug, parent and media stay the same. A name another Group already has under the same parent is refused."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:384
+msgid "Reports where up to 50 attachments are used: as featured images, in content, page builders and custom fields, and site-wide (logo, site icon, menus, widgets, site options), from the records of the Used Where scan. Says whether each item is used, not used, or unknown when no scan has completed."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:389
+msgid "Starts the Used Where scan in the background, or reports the scan already running (a stalled one is resumed). A new scan replaces the previous usage results while it runs. Never changes media files; keeps each image's existing attached post and sets one only for an image that has none, from a post that uses it."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:390
+msgid "Yes (usage scan results)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:394
+msgid "Returns the Used Where scan state (never started, queued, running, complete, cancelled, error), progress, and whether it is stalled or failed. Never starts or resumes a scan."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:399
+msgid "Lists media by usage (used, unused or unknown), one page at a time, after a completed Used Where scan, with each item's title, file name, type and, for used media, the usage types; unknown media is never shown as unused. Never starts a scan or changes results."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:404
+msgid "Starts the EXIF scan in the background (the same scan as the EXIF Data page), which records per image whether its EXIF holds location (GPS), camera, date taken, author or copyright data, or reports the scan already running (a stalled one is resumed). Never changes media files or EXIF."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:405
+msgid "Yes (EXIF scan results)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:409
+msgid "Returns the EXIF scan state (never started, running, complete, cancelled), progress, and whether it is stalled. Never starts or resumes a scan."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:414
+msgid "Lists media by EXIF privacy result, one page at a time, after a completed EXIF scan: media with sensitive EXIF and which categories it holds (never the values or GPS coordinates), or media without EXIF, unsupported, missing, unreadable or not scanned. Never starts a scan or reads files."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:419
+msgid "Adds, removes or replaces the Groups of one attachment, using existing Group IDs."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:424
+msgid "Lists groups of identical media files, largest first, from the last duplicate scan (Duplicates page), with each file's size and, per attachment, its details, parent post and usage from the Used Where scan. Never starts a scan, merges or deletes."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:429
+msgid "Starts the duplicate scan in the background, or reports the scan already running (a stalled one is resumed). Shares its start lock with the Duplicates page. Never changes or deletes media files."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:430
+msgid "Yes (duplicate scan results)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:434
+msgid "Returns the duplicate scan state (never started, running, complete, cancelled), progress, and whether it is stalled. Never starts or resumes a scan."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:439
+msgid "Lists media in the WordPress trash, one page at a time, with when each item was trashed and the earliest date WordPress may delete it permanently."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:444
+msgid "Checks whether up to 20 attachments can be moved to the trash and returns a one-time confirmation token. Only media a complete, verified Used Where scan found unused qualifies, and not while a saved post's usage rescan is pending or running; used or unknown media, the site icon and the site logo are refused. Changes no media."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:445
+msgid "No media (stores a short-lived confirmation token)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:449
+msgid "Moves the previewed attachments to the WordPress trash, after you confirm, using the token from tsmlt-preview-trash-media. Checks every rule again and reports each item. Refuses everything when the site's trash is turned off (EMPTY_TRASH_DAYS is 0), and never deletes media permanently. Trashed media stops showing on the site."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:450
+msgid "Yes (moves media to the trash)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:454
+msgid "Restores up to 20 attachments from the WordPress trash and reports each item. A restore that fails leaves the item in the trash with its trash date."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:459
+msgid "Exports up to 100 attachments, chosen by ID, as one CSV text in the order given: ID, slug, URL, title, alt text, caption, description, attached post, menu order and Groups — the columns the CSV import reads. IDs that are missing or not readable are listed as skipped. Never exports custom fields, file paths or metadata."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:464
+msgid "Previews renaming the files of up to 20 attachments to names you type: each item's status (ready, unchanged, name refused, not found, forbidden, file missing, stored off the server, full-size original missing, locked by another operation or name unavailable), the current file name and the exact new one (the extension and a -scaled or -rotated ending are kept, and a -1 style number is added when the name is taken), the new name of the full-size original, and how many image sizes a rename would make again. Issues a one-time confirmation token. Renames nothing. Renaming by post title, SKU, alt text or AI is not available here and is refused."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:469
+msgid "Renames the previewed files, with the confirmation token and confirm: true, after checking everything again; items no longer ready are reported, not renamed. One file is renamed at once; several run in the background. Also renames the full-size original, makes the sizes again under the new name and updates links in post content, excerpts and Elementor data. Refused while a bulk rename is running."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:470
+msgid "Yes (renames files and updates links)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:474
+msgid "Returns the bulk rename's status, counts, percentage, whether the next background step is scheduled, and per-file results: the result, a code, the new file name and the posts whose links were updated. Never changes the job."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:479
+msgid "Stops the running bulk rename with the given job ID. Files already renamed keep their new names. Never stops compression, conversion or regeneration jobs."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:480
+#: app/Controllers/Admin/McpDocsPage.php:505
+#: app/Controllers/Admin/McpDocsPage.php:525
+#: app/Controllers/Admin/McpDocsPage.php:540
+msgid "Yes (stops the job)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:484
+msgid "Returns the image compression status of up to 50 attachments, as Compress Images recorded it: completed, skipped, failed, not processed or unsupported, the original and current size, the space saved, the mode, quality and engine used, when, whether a backup of the original exists, and the result per image size. Error messages are not returned. Never compresses or changes anything."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:489
+msgid "Checks a compression run before it starts — up to 20 chosen images or the whole library — and returns each image's status (ready, already compressed, unsupported, file missing, locked, not found or forbidden), the settings that would be used, whether the result can be undone (only when a backup is kept, a Pro feature) and a one-time confirmation token. Custom quality, backups and generated sizes need Pro. Compresses nothing."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:494
+msgid "Starts the run a preview checked, with its confirmation token and confirm: true, after checking everything again. Compression runs in the background through the Compress Images job, never in the request; up to 20 images per job on Free. Refused while a compression or conversion job is running. Without a backup (Pro) each image file is replaced permanently."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:495
+msgid "Yes (compresses image files)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:499
+msgid "Returns the progress of the Compress Images job: its type (compression, or a conversion run, which shares the job), status, how many images are done, succeeded, skipped and failed, the percentage and whether the next background step is scheduled. Error messages are not returned. Never changes the job."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:504
+msgid "Stops the running compression job, like Stop on the Compress Images page. Never cancels a conversion job; images already compressed stay compressed."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:509
+msgid "Checks whether the thumbnails (image sizes) of up to 20 images can be regenerated: ready, not found, forbidden, not an image, file missing, stored off the server, full-size original missing, or locked by another operation; for scaled and rotated uploads, whether the full-size original is available. Lists the sizes that would be made and the disabled sizes, which are kept. Issues a one-time confirmation token. Regenerates nothing."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:514
+msgid "Starts regenerating the previewed images, with the confirmation token and confirm: true, after checking everything again. Runs in the background, never in the request; never the whole library. Refused while a regeneration is running. Not reversible: existing size files are replaced."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:515
+msgid "Yes (replaces image size files)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:519
+msgid "Returns the regeneration job's status, counts, percentage, whether the next background step is scheduled, and recent per-image results as codes. No file names or error messages. Never changes the job."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:524
+msgid "Stops the running regeneration job with the given job ID, like Stop on the Regenerate page. Images already regenerated stay regenerated."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:529
+msgid "Checks converting up to 20 images to WebP and/or AVIF copies: ready, already converted, same format, unsupported, file missing, name conflict (a file with the copy's name that is not this image's copy is never replaced), locked, not found or forbidden. AVIF, custom quality and generated sizes need Pro and are refused without it. Issues a one-time confirmation token. Converts nothing."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:534
+msgid "Starts converting the previewed images, with the confirmation token and confirm: true, after checking everything again. Runs in the background, never in the request; never the whole library; up to 20 images per job on Free. Refused while a compression or conversion job runs. Copies are extra files; the images are not changed."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:535
+msgid "Yes (creates converted copies)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:539
+msgid "Stops the running conversion job with the given job ID, like Stop on the Convert page. Never cancels compression or thumbnail regeneration. Copies already made stay. Progress: tsmlt-get-compression-job-status."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:544
+msgid "Returns one JPEG, PNG or WebP image as an image the assistant can look at: at most 1024 pixels on its longest side and about 1 MB, turned upright, re-encoded and stripped of all metadata (no EXIF, GPS, IPTC, XMP or comments). Use it before writing alt text or captions with tsmlt-update-media-metadata. No URL, path or file name is returned. Never changes the image."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:549
+msgid "Lists every registered image size: name, width and height, crop, where it comes from (WordPress, a Media Library Tools custom size, or the theme or another plugin) and whether it is disabled on the Image Sizes page."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:554
+msgid "Returns one registered image size by name: width and height, crop, where it comes from and whether it is disabled. An unknown name is refused."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:559
+msgid "Returns the plugin's non-sensitive settings (all, one group, or up to 50 keys): value, default, type and allowed values, plus whether each AI provider's API key is saved — never the key. With Pro active, also Pro's settings. API keys, credentials, uninstall behaviour, allowed file types and internal state are never returned. Settings are changed only in WP Admin."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:564
+msgid "Returns the WebP/AVIF conversion status of up to 50 attachments, as the Convert feature recorded it: completed, partial, skipped, failed, not converted or unsupported, whether the image changed since it was converted, whether a conversion is running, and per format the size, space saved, quality and when it was made. Error messages and file paths are not returned. Never converts or changes anything."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:569
+msgid "Returns the thumbnail status of up to 50 images: whether every image size WordPress should have is generated and its file is on disk, with each size's dimensions and file size, the sizes that are missing, sizes no longer registered, and the original's dimensions for scaled uploads. Sizes disabled in Media Library Tools are not counted as missing. Never regenerates or deletes anything."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:574
+msgid "Checks the file and record integrity of up to 50 attachments: no file recorded, file missing or unreadable, a file type that differs from the stored one, images without WordPress image data or whose recorded file size or dimensions differ from the file, and attachments linked to a post that no longer exists. Also says whether alt text is set. Never repairs or changes anything."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:579
+msgid "Audits the whole media library with the same checks as tsmlt-get-media-health, up to 100 attachments per call: lists only the attachments with problems, counts the healthy ones, and gives the position to continue from. Stores nothing between calls. Never repairs or changes anything."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:584
+msgid "Pro. Builds a caption from one image's camera make and model and exposure (aperture, shutter speed, ISO) and returns it without saving."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:589
+msgid "Pro. Sets or clears EXIF fields of one image: camera, lens, exposure, dates, artist, copyright, description. Edits JPEG files; other image types keep the values in the plugin's database only. Location, orientation and serial numbers cannot be changed."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:594
+msgid "Pro. Exports the whole media library, or everything matching the tsmlt-search-media filters, as CSV files in the background: one file, or split evenly into up to 20 files with the same header and columns as tsmlt-export-media-csv. Returns an export job to follow with tsmlt-get-media-csv-export. Runs through WP-Cron (a system cron is recommended); without it, tsmlt-continue-media-csv-export moves it on. Custom fields, file paths and attachment metadata are never exported."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:595
+msgid "No media (writes export files kept for 24 hours)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:599
+msgid "Pro. Shows an export job's progress and, for each finished file, a download link valid for 15 minutes (only for the user who started the export; ask again for a new link)."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:604
+msgid "Pro. Advances an export by one batch, for sites where WP-Cron does not run it in the background. Safe to repeat; only the user who started the export can continue it."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:605
+msgid "No media (writes export files)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:609
+msgid "Pro. Checks CSV text (up to 256 KB and 50 rows) that updates existing media, and shows row by row what would change: title, alt text, caption, description, attached post, menu order and Groups. Changes nothing; when some rows would change, returns a plan you can apply within about 15 minutes."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:614
+msgid "Pro. Applies a plan from tsmlt-preview-media-csv-import once, after you confirm it. Rows changed by someone else since the preview are skipped, never overwritten. Never creates, renames or downloads files."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:619
+msgid "Pro. Checks up to 50 images and shows, per image, whether GPS location data was found (never the coordinates) or why it cannot be cleaned. Changes nothing; returns a plan for tsmlt-remove-gps-metadata."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:624
+msgid "Pro. Removes GPS location data from the images of a plan from tsmlt-preview-gps-removal once, after you confirm it. Only location tags are removed; other EXIF is kept; files are replaced only after a verified write. Cannot be undone."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:625
+msgid "Yes (JPEG files)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:629
+msgid "Pro. Checks setting or clearing EXIF fields on up to 50 images and shows, per image and field, whether a value would be added, overwrite an existing one (only when you allow it), stay unchanged or be cleared, never the values. Changes nothing; returns a plan for tsmlt-apply-bulk-exif-edit."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:634
+msgid "Pro. Saves a plan from tsmlt-preview-bulk-exif-edit once, after you confirm it; images changed since the preview are skipped. Each change is logged and can be undone."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:635
+#: app/Controllers/Admin/McpDocsPage.php:650
+msgid "Yes (EXIF)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:639
+msgid "Pro. Lists one image's EXIF change log, newest first: action, time, user and the names of the changed fields, never the values."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:644
+msgid "Pro. Shows whether one image's newest EXIF change can be undone and which fields it would restore or clear. Changes nothing; returns a plan for tsmlt-undo-exif-change."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:649
+msgid "Pro. Undoes the change of a plan from tsmlt-preview-exif-undo once, after you confirm it, only while it is still the newest change."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:654
+msgid "Pro. Adds a custom image size (tsmlt_ plus a key, width, height, crop), like the Image Sizes page. The first call previews it and returns a plan; a second call with the plan and confirm: true saves it. Existing thumbnails are not regenerated."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:655
+#: app/Controllers/Admin/McpDocsPage.php:660
+#: app/Controllers/Admin/McpDocsPage.php:665
+msgid "Yes (image size settings)"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:659
+msgid "Pro. Changes the width, height or crop of a Media Library Tools custom size, after a preview and confirmation. Sizes of WordPress, the theme or other plugins are refused. Existing thumbnails are not regenerated."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:664
+msgid "Pro. Removes a Media Library Tools custom size, after a preview and confirmation. Other sizes are refused. Files already made are not deleted and thumbnails are not regenerated."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:670
+msgid "The tools never return server file paths, raw attachment metadata, raw EXIF data, GPS coordinates, copyright or artist text, camera serial numbers, or custom fields; the EXIF privacy and GPS tools report only whether such data is present. They never rename, move, upload, or delete files, never delete media permanently, and never delete or move Groups; tsmlt-create-media-group adds Groups and tsmlt-update-media-group renames them. Only tsmlt-trash-media moves media to the WordPress trash, after a preview and your confirmation, and tsmlt-restore-media brings it back. Only the Pro EXIF tools change EXIF data, inside JPEG files: tsmlt-update-exif-fields, and, after a preview and your confirmation, tsmlt-apply-bulk-exif-edit, tsmlt-remove-gps-metadata and tsmlt-undo-exif-change; the Pro tools are offered only with an active Media Library Tools Pro licence. Exporting selected media as CSV is free (tsmlt-export-media-csv); exporting the whole library to CSV files and CSV import through MCP are Pro features."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:671
+msgid "Every tool above is always listed on the MCP Adapter's default server, with no setting to turn on, and on the dedicated Media Library Tools endpoint, with the same name and the same permission checks. The Pro tools are listed while Media Library Tools Pro is active with a valid licence."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:674
+msgid "MCP supports Trash and Restore only: there is no tool to delete media permanently or empty the trash."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:676
+msgid "WordPress's scheduled trash cleanup permanently deletes trashed media EMPTY_TRASH_DAYS days (30 by default) after it was trashed, and if EMPTY_TRASH_DAYS is later set to 0 or a negative number, its next cleanup can permanently delete everything already in the trash. Restore anything you want to keep first."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:682
+msgid "Media Library Tools is available on two MCP servers. Both offer every Media Library Tools tool — the Free tools, and the Pro tools while the Pro licence is active — with the same names and the same permission checks. Both are served by the MCP Adapter, which needs MCP Adapter 0.5.0 or newer for the default server."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:685
+msgid "WordPress default MCP server (recommended):"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:686
+msgid "one connection for Media Library Tools and every other public WordPress and plugin ability, reachable through the MCP Adapter's gateway tools — including abilities that change or delete data."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:689
+msgid "Dedicated Media Library Tools server (alternative):"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:690
+msgid "only the Media Library Tools tools, for a narrower connection. It requires an administrator account before a session can start, and also works when the default server is turned off."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:694
+msgid "Use one, not both:"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:695
+msgid "with both configured, the media tools appear twice and the assistant may switch between them unpredictably."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:698
+msgid "Comparison"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:703
+msgid "Dedicated endpoint"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:704
+msgid "Default server"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:709
+msgid "Tools the client sees"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:710
+msgid "The Media Library Tools tools"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:712
+msgid "The Media Library Tools tools, plus three gateway tools that can run any public ability on the site, from every plugin"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:716
+msgid "Who can connect"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:717
+msgid "Administrators only"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:718
+msgid "Any logged-in user; only administrators see and can run the Media Library Tools tools"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:723
+msgid "The gateway tools"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:734
+msgid "Lists the public abilities on the site."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:738
+msgid "Shows one ability's description and input fields."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:742
+msgid "Runs an ability by its name with the given parameters."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:746
+msgid "Through the gateway's execute-ability tool, only the read-only search and details abilities can be run, named with a slash:"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:747
+msgid "An execute-ability call looks like this:"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:750
+msgid "Gateway examples"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:751
+msgid "The assistant usually discovers the ability first, then runs it. You can also name it directly:"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:753
+msgid "\"Use execute-ability to run tsmlt/search-media for images with no alt text.\""
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:754
+msgid "\"Run tsmlt/get-media-details for attachment 1234.\""
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:757
+msgid "Call the Media Library Tools tools directly by their names with dashes (tsmlt-search-media). Through execute-ability, only the read-only search and details abilities are available, by their names with a slash (tsmlt/search-media)."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:764
+msgid "\"Find images in the media library that have no alt text.\""
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:765
+msgid "\"Show me the details of attachment 1234.\""
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:766
+msgid "\"Write alt text for attachment 1234 and save it.\""
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:775
+msgid "Who"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:776
+msgid "Result on the dedicated endpoint"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:781
+msgid "Administrators"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:782
+msgid "Can use all the tools."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:785
+msgid "Editors, authors, and other roles"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:786
+msgid "Refused before any tool is listed (HTTP 403)."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:789
+msgid "Requests without a valid Application Password"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:790
+msgid "Refused (HTTP 401)."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:795
+msgid "Every tool call also re-checks the administrator capability and the permission to read (or, for updates, edit; for trash and restore, delete) the specific attachment. Except for the trash tools, trashed and private attachments are reported as not found."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:802
+msgid "Review before saving: tsmlt-update-media-metadata overwrites the current value and cannot be undone. Keep your client's tool-approval prompts turned on."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:803
+msgid "Revoking access: delete the Application Password in your profile. The assistant loses access immediately."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:804
+msgid "Application Passwords: use one per assistant and device, so you can revoke one without affecting the others. WordPress only offers them over HTTPS, or on sites marked as a local development environment."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:805
+msgid "Turning off all MCP access: check \"Turn off MCP access\" on the Connection tab. Every Media Library Tools tool and resource is then refused on both endpoints, until you uncheck it; other plugins' MCP tools are not affected."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:814
+msgid "Symptom"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:815
+msgid "Fix"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:821
+msgid "Activate the MCP Adapter on WordPress 6.9 or newer."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:825
+msgid "Check the username and Application Password, or create a new password and update the client."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:829
+msgid "Use an administrator account."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:832
+msgid "\"Tool not found\""
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:833
+msgid "Expected for any tool other than those above — the dedicated endpoint offers only those."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:944
+msgid "The filter must return 1 to 64 letters, digits, hyphens or underscores; the suggested key was used instead."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:972
+msgid "MCP is not available on this WordPress version."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:973
+msgid "The MCP integration needs the Abilities API, which is part of WordPress 6.9 and newer. Update WordPress to use it."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:982
+msgid "MCP Adapter is not installed."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:983
+msgid "The WordPress Default MCP Adapter connection requires the MCP Adapter plugin. Install and activate it to use the recommended WordPress MCP connection."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:986
+msgid "Install Now"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:988
+msgid "Ask a site administrator who can install plugins to install it."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:996
+msgid "MCP Adapter is inactive."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:997
+msgid "Activate the MCP Adapter plugin to enable the recommended WordPress Default MCP connection."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:1000
+msgid "Activate Now"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:1002
+msgid "Ask a site administrator who can activate plugins to activate it."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:1034
+msgid "Installing MCP Adapter…"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:1035
+msgid "Activating MCP Adapter…"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:1036
+msgid "Done. Reloading…"
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:1037
+msgid "Something went wrong."
+msgstr ""
+
+#: app/Controllers/Admin/McpDocsPage.php:1038
+msgid "Try again from the Plugins screen."
+msgstr ""
+
+#: app/Controllers/Admin/McpPage.php:106
+msgid "Connection"
+msgstr ""
+
+#: app/Controllers/Admin/McpPage.php:107
+msgid "MCP Documentation"
+msgstr ""
+
+#: app/Controllers/Admin/McpPage.php:113
+#: app/Controllers/Admin/McpPage.php:122
+#: app/Controllers/Admin/SubMenu.php:101
+#: app/Controllers/Admin/SubMenu.php:102
+msgid "MCP Connection"
+msgstr ""
+
+#: app/Controllers/Admin/McpPage.php:114
+msgid "Connect AI assistants such as Claude, Codex and Cursor to your media library through the Model Context Protocol (MCP), and control their access."
 msgstr ""
 
 #: app/Controllers/Admin/RegisterPostAndTax.php:45
 #: app/Controllers/Admin/RegisterPostAndTax.php:55
-#: app/Controllers/Hooks/FilterHooks.php:413
+#: app/Controllers/Hooks/FilterHooks.php:419
 msgid "Groups"
 msgstr ""
 
@@ -120,55 +2041,153 @@ msgstr ""
 msgid "New Group Name"
 msgstr ""
 
-#: app/Controllers/Admin/SubMenu.php:49
+#: app/Controllers/Admin/SubMenu.php:76
 msgid "Get license"
 msgstr ""
 
-#: app/Controllers/Admin/SubMenu.php:56
-#: app/Controllers/Admin/SubMenu.php:57
+#: app/Controllers/Admin/SubMenu.php:83
+#: app/Controllers/Admin/SubMenu.php:84
 msgid "Media Tools Settings"
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:221
-#: app/Controllers/AI/AiApi.php:393
+#: app/Controllers/Admin/SubMenu.php:93
+#: app/Controllers/Admin/SubMenu.php:94
+#: app/Controllers/Hooks/FilterHooks.php:486
+msgid "Settings"
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:358
+#: app/Controllers/AI/AiApi.php:610
 msgid "Invalid parameters."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:387
+#: app/Controllers/AI/AiApi.php:365
+msgid "You are not allowed to edit this media item."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:480
+msgid "Media item not found."
+msgstr ""
+
+#. translators: %s: provider name, e.g. "Gemini".
+#: app/Controllers/AI/AiApi.php:503
+#, php-format
+msgid "Your saved %s API key can't be read, usually because this site's WordPress security keys changed. Re-enter it in Media Library Tools → Settings → AI."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:604
 msgid "Bulk AI generation requires Pro."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:489
-#: app/Controllers/AI/AiApi.php:495
+#: app/Controllers/AI/AiApi.php:711
+#: app/Controllers/AI/AiApi.php:717
 msgid "The AI response could not be read."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:515
+#: app/Controllers/AI/AiApi.php:737
 msgid "The AI response contained no usable values."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:537
+#: app/Controllers/AI/AiApi.php:759
 msgid "OpenAI API key is not configured."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:585
+#: app/Controllers/AI/AiApi.php:834
+msgid "OpenAI withheld the response because of its content filter."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:840
+msgid "OpenAI stopped before finishing the response (token limit reached). Try fewer suggestions or a different model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:844
 msgid "Empty response from OpenAI."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:603
+#: app/Controllers/AI/AiApi.php:862
 msgid "Gemini API key is not configured."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:647
+#: app/Controllers/AI/AiApi.php:932
+msgid "Gemini stopped before finishing the response (token limit reached). Try fewer suggestions or a different model."
+msgstr ""
+
+#. translators: %s: Gemini finish reason code, e.g. SAFETY.
+#: app/Controllers/AI/AiApi.php:934
+#, php-format
+msgid "Gemini did not complete the response (%s)."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:941
 msgid "Empty response from Gemini."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:665
+#: app/Controllers/AI/AiApi.php:982
 msgid "Claude API key is not configured."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:714
+#: app/Controllers/AI/AiApi.php:1042
+msgid "Claude declined the request."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1048
+msgid "Claude stopped before finishing the response (token limit reached). Try fewer suggestions or a different model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1062
 msgid "Empty response from Claude."
+msgstr ""
+
+#. translators: %s: provider names, e.g. "Gemini, Claude".
+#: app/Controllers/AI/CredentialHooks.php:101
+#, php-format
+msgid "Media Library Tools can't read your saved %s API key."
+msgid_plural "Media Library Tools can't read your saved %s API keys."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/Controllers/AI/CredentialHooks.php:110
+msgid "The stored key data appears to have been changed or damaged."
+msgstr ""
+
+#: app/Controllers/AI/CredentialHooks.php:112
+msgid "This usually happens when the site's WordPress security keys (salts) change — for example after a security plugin rotates them, a move to a new host, or creating a staging copy."
+msgstr ""
+
+#: app/Controllers/AI/CredentialHooks.php:115
+msgid "No AI requests are sent with an unreadable key, and the saved data is kept."
+msgstr ""
+
+#: app/Controllers/AI/CredentialHooks.php:118
+msgid "To fix it, re-enter the key in Media Library Tools → Settings → AI. If you restore the previous security keys in wp-config.php, the saved key will work again automatically."
+msgstr ""
+
+#: app/Controllers/AI/CredentialHooks.php:119
+msgid "Open settings"
+msgstr ""
+
+#: app/Controllers/AI/CredentialHooks.php:134
+msgid "Media Library Tools API key encryption"
+msgstr ""
+
+#: app/Controllers/AI/CredentialHooks.php:151
+msgid "AI API keys are encrypted with keys stored outside the database"
+msgstr ""
+
+#: app/Controllers/AI/CredentialHooks.php:152
+msgid "AI API keys are encrypted with keys stored in the database"
+msgstr ""
+
+#: app/Controllers/AI/CredentialHooks.php:155
+msgid "Security"
+msgstr ""
+
+#: app/Controllers/AI/CredentialHooks.php:160
+msgid "Media Library Tools encrypts saved AI API keys using this site's LOGGED_IN security keys from wp-config.php, so a copy of the database alone does not reveal them."
+msgstr ""
+
+#: app/Controllers/AI/CredentialHooks.php:161
+msgid "wp-config.php does not define LOGGED_IN_KEY and LOGGED_IN_SALT, so WordPress keeps them in the database. Saved AI API keys are still encrypted, but a copy of the database would be enough to decrypt them. Adding security keys to wp-config.php makes saved API keys unreadable, so they must be re-entered afterwards."
 msgstr ""
 
 #. translators: 1: Plugin name 2: PHP 3: Required PHP version
@@ -177,173 +2196,201 @@ msgstr ""
 msgid "\"%1$s\" requires \"%2$s\" version %3$s or greater."
 msgstr ""
 
-#: app/Controllers/Dependencies.php:49
-msgid "Media Library Tools"
-msgstr ""
-
 #: app/Controllers/Dependencies.php:50
 msgid "PHP"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:219
+#: app/Controllers/Hooks/ActionHooks.php:240
 msgid "Uploaded To"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:227
+#: app/Controllers/Hooks/ActionHooks.php:248
 msgid "EXIF Data"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:234
+#: app/Controllers/Hooks/ActionHooks.php:255
 msgid "Remove EXIF"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:241
+#: app/Controllers/Hooks/ActionHooks.php:262
 msgid "Edit EXIF"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:263
+#: app/Controllers/Hooks/ActionHooks.php:284
 msgid "EXIF removal is only available for JPEG images."
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:276
-#: app/Controllers/Hooks/ActionHooks.php:318
+#: app/Controllers/Hooks/ActionHooks.php:297
 #: app/Controllers/Hooks/ActionHooks.php:339
+#: app/Controllers/Hooks/ActionHooks.php:360
 msgid "Remove EXIF Data"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:279
+#: app/Controllers/Hooks/ActionHooks.php:300
 msgid "This will remove all metadata (camera info, GPS, dates, etc.) from the image while preserving visual quality."
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:296
+#: app/Controllers/Hooks/ActionHooks.php:317
 msgid "Are you sure you want to remove EXIF metadata? This action cannot be undone."
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:301
+#: app/Controllers/Hooks/ActionHooks.php:322
 msgid "Removing..."
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:368
+#: app/Controllers/Hooks/ActionHooks.php:389
 msgid "EXIF editing is only available for JPEG images."
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:376
+#: app/Controllers/Hooks/ActionHooks.php:397
 msgid "Pro Feature"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:377
+#: app/Controllers/Hooks/ActionHooks.php:398
 msgid "EXIF editing is available in the Pro version."
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:386
+#: app/Controllers/Hooks/ActionHooks.php:407
 msgid "Edit EXIF Data"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:395
+#: app/Controllers/Hooks/ActionHooks.php:416
 msgid "Before"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:398
+#: app/Controllers/Hooks/ActionHooks.php:419
 msgid "After"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:415
-#: app/Controllers/Hooks/FilterHooks.php:414
-#: app/Modules/ExifData/ExifDataReader.php:500
+#: app/Controllers/Hooks/ActionHooks.php:436
+#: app/Controllers/Hooks/FilterHooks.php:420
+#: app/Modules/ExifData/ExifDataReader.php:570
 msgid "Camera"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:420
-#: app/Modules/ExifData/ExifDataReader.php:138
-#: app/Modules/ExifData/ExifDataReader.php:448
+#: app/Controllers/Hooks/ActionHooks.php:441
+#: app/Modules/ExifData/ExifDataReader.php:207
+#: app/Modules/ExifData/ExifDataReader.php:518
 msgid "Make"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:426
-#: app/Modules/ExifData/ExifDataReader.php:139
-#: app/Modules/ExifData/ExifDataReader.php:449
+#: app/Controllers/Hooks/ActionHooks.php:447
+#: app/Modules/ExifData/ExifDataReader.php:208
+#: app/Modules/ExifData/ExifDataReader.php:519
 msgid "Model"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:436
-#: app/Modules/ExifData/ExifDataReader.php:502
+#: app/Controllers/Hooks/ActionHooks.php:457
+#: app/Modules/ExifData/ExifDataReader.php:572
 msgid "Exposure"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:441
-#: app/Modules/ExifData/ExifDataReader.php:153
-#: app/Modules/ExifData/ExifDataReader.php:451
+#: app/Controllers/Hooks/ActionHooks.php:462
+#: app/Modules/ExifData/ExifDataReader.php:222
+#: app/Modules/ExifData/ExifDataReader.php:521
 msgid "ISO"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:447
+#: app/Controllers/Hooks/ActionHooks.php:468
 msgid "Aperture (f/)"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:454
+#: app/Controllers/Hooks/ActionHooks.php:475
 msgid "Shutter Speed"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:463
+#: app/Controllers/Hooks/ActionHooks.php:484
 msgid "Location"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:468
+#: app/Controllers/Hooks/ActionHooks.php:489
 msgid "Latitude (-90 to 90)"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:474
+#: app/Controllers/Hooks/ActionHooks.php:495
 msgid "Longitude (-180 to 180)"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:487
+#: app/Controllers/Hooks/ActionHooks.php:508
 msgid "Cancel"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:490
-#: app/Controllers/Hooks/ActionHooks.php:695
+#: app/Controllers/Hooks/ActionHooks.php:511
 #: app/Controllers/Hooks/ActionHooks.php:716
+#: app/Controllers/Hooks/ActionHooks.php:737
 msgid "Save EXIF"
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:671
+#: app/Controllers/Hooks/ActionHooks.php:692
 msgid "Saving..."
 msgstr ""
 
-#: app/Controllers/Hooks/ActionHooks.php:793
+#: app/Controllers/Hooks/ActionHooks.php:814
 msgid "View"
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:176
-#: app/Controllers/Hooks/Ajax.php:233
-#: app/Controllers/Hooks/Ajax.php:258
+#: app/Controllers/Hooks/Ajax.php:185
+#: app/Controllers/Hooks/Ajax.php:242
+#: app/Controllers/Hooks/Ajax.php:267
 msgid "Invalid request."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:181
-#: app/Controllers/Hooks/Ajax.php:237
+#: app/Controllers/Hooks/Ajax.php:190
+#: app/Controllers/Hooks/Ajax.php:246
 msgid "Method not allowed."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:189
-#: app/Controllers/Hooks/Ajax.php:241
-#: app/Controllers/Hooks/Ajax.php:264
+#: app/Controllers/Hooks/Ajax.php:198
+#: app/Controllers/Hooks/Ajax.php:250
+#: app/Controllers/Hooks/Ajax.php:273
 msgid "Unauthorized."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:198
+#: app/Controllers/Hooks/Ajax.php:207
 msgid "Malformed request payload."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:742
-#: app/Controllers/Hooks/Ajax.php:761
-#: app/Controllers/Hooks/Ajax.php:780
+#: app/Controllers/Hooks/Ajax.php:518
+msgid "Invalid setting."
+msgstr ""
+
+#: app/Controllers/Hooks/Ajax.php:521
+msgid "The setting could not be saved."
+msgstr ""
+
+#: app/Controllers/Hooks/Ajax.php:536
+msgid "Confirm that an Application Password will be created."
+msgstr ""
+
+#: app/Controllers/Hooks/Ajax.php:606
+msgid "No usage scan is running (it finished with an error, was cancelled or never started). Start a new scan with offset 0."
+msgstr ""
+
+#: app/Controllers/Hooks/Ajax.php:632
+msgid "The scan stopped with an error. Start a new scan with offset 0."
+msgstr ""
+
+#: app/Controllers/Hooks/Ajax.php:633
+msgid "The scan batch could not be saved. Nothing was counted; send the same offset again."
+msgstr ""
+
+#: app/Controllers/Hooks/Ajax.php:697
+msgid "The scan could not be started. Please try again."
+msgstr ""
+
+#: app/Controllers/Hooks/Ajax.php:700
+msgid "Another scan is being started right now. Please wait a moment and try again."
+msgstr ""
+
+#: app/Controllers/Hooks/Ajax.php:890
+#: app/Controllers/Hooks/Ajax.php:916
+#: app/Controllers/Hooks/Ajax.php:938
 msgid "No IDs provided."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:897
-#: app/Controllers/Hooks/Ajax.php:976
-#: app/Controllers/Hooks/Ajax.php:989
+#: app/Controllers/Hooks/Ajax.php:1057
+#: app/Controllers/Hooks/Ajax.php:1136
+#: app/Controllers/Hooks/Ajax.php:1149
 msgid "Missing attachment_id."
 msgstr ""
 
@@ -357,61 +2404,57 @@ msgstr ""
 msgid "Unable to read the uploaded SVG file."
 msgstr ""
 
-#: app/Controllers/Hooks/FilterHooks.php:254
+#: app/Controllers/Hooks/FilterHooks.php:260
 msgid "This SVG file contains unsafe content and cannot be uploaded."
 msgstr ""
 
 #. translators: %s: Attachment title.
-#: app/Controllers/Hooks/FilterHooks.php:333
+#: app/Controllers/Hooks/FilterHooks.php:339
 #, php-format
 msgid "Move &#8220;%s&#8221; to the Trash"
 msgstr ""
 
-#: app/Controllers/Hooks/FilterHooks.php:334
+#: app/Controllers/Hooks/FilterHooks.php:340
 msgctxt "verb"
 msgid "Trash"
 msgstr ""
 
 #. translators: %s: Attachment title.
-#: app/Controllers/Hooks/FilterHooks.php:342
+#: app/Controllers/Hooks/FilterHooks.php:348
 #, php-format
 msgid "Delete &#8220;%s&#8221; permanently"
 msgstr ""
 
-#: app/Controllers/Hooks/FilterHooks.php:343
+#: app/Controllers/Hooks/FilterHooks.php:349
 msgid "Delete Permanently"
 msgstr ""
 
-#: app/Controllers/Hooks/FilterHooks.php:410
+#: app/Controllers/Hooks/FilterHooks.php:416
 msgid "Alt"
 msgstr ""
 
-#: app/Controllers/Hooks/FilterHooks.php:411
+#: app/Controllers/Hooks/FilterHooks.php:417
 msgid "Caption"
 msgstr ""
 
-#: app/Controllers/Hooks/FilterHooks.php:412
-#: app/Modules/ExifData/ExifDataReader.php:170
+#: app/Controllers/Hooks/FilterHooks.php:418
+#: app/Modules/ExifData/ExifDataReader.php:239
 msgid "Description"
 msgstr ""
 
-#: app/Controllers/Hooks/FilterHooks.php:415
+#: app/Controllers/Hooks/FilterHooks.php:421
 msgid "Dimensions"
 msgstr ""
 
-#: app/Controllers/Hooks/FilterHooks.php:480
-msgid "Settings"
-msgstr ""
-
-#: app/Controllers/Hooks/FilterHooks.php:482
+#: app/Controllers/Hooks/FilterHooks.php:488
 msgid "Go Pro"
 msgstr ""
 
-#: app/Controllers/Hooks/FilterHooks.php:497
+#: app/Controllers/Hooks/FilterHooks.php:503
 msgid "Facing issue?"
 msgstr ""
 
-#: app/Controllers/Hooks/FilterHooks.php:497
+#: app/Controllers/Hooks/FilterHooks.php:503
 msgid "Please open a support ticket."
 msgstr ""
 
@@ -448,7 +2491,7 @@ msgid "Performance issue"
 msgstr ""
 
 #: app/Controllers/Notice/Review.php:393
-#: app/Modules/ExifData/ExifDataReader.php:504
+#: app/Modules/ExifData/ExifDataReader.php:574
 msgid "Other"
 msgstr ""
 
@@ -472,54 +2515,62 @@ msgstr ""
 msgid "Contact Support"
 msgstr ""
 
-#: app/Controllers/Notice/Review.php:849
+#: app/Controllers/Notice/Review.php:825
+msgid "Submit & Deactivate"
+msgstr ""
+
+#: app/Controllers/Notice/Review.php:826
+msgid "Skip & Deactivate"
+msgstr ""
+
+#: app/Controllers/Notice/Review.php:863
 msgid "Keep Plugin Active"
 msgstr ""
 
-#: app/Controllers/Notice/Review.php:850
-msgid "Deactivate Anyway"
-msgstr ""
-
-#: app/Controllers/Notice/Review.php:860
-msgid "Please choose a reason before submitting."
-msgstr ""
-
-#: app/Controllers/Notice/Review.php:866
-msgid "Kindly share a few details so we can address this in a future update."
-msgstr ""
-
-#: app/Controllers/Notice/Review.php:876
+#: app/Controllers/Notice/Review.php:879
 msgid "Sending…"
 msgstr ""
 
-#: app/Modules/Compress/AttachmentProcessor.php:65
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:64
+#: app/Helpers/Fns.php:591
+msgid "This feature requires an active Pro license."
+msgstr ""
+
+#: app/Helpers/Fns.php:592
+msgid "This feature requires the Pro plugin."
+msgstr ""
+
+#: app/Modules/Compress/AttachmentProcessor.php:69
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:68
 msgid "You do not have permission to edit this image."
 msgstr ""
 
-#: app/Modules/Compress/AttachmentProcessor.php:88
-#: app/Modules/Compress/AttachmentProcessor.php:97
+#: app/Modules/Compress/AttachmentProcessor.php:92
+#: app/Modules/Compress/AttachmentProcessor.php:101
 #: app/Modules/Compress/CompressModule.php:280
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:82
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:91
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:86
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:97
 #: app/Modules/Compress/Conversion/ConvertModule.php:270
 msgid "Image not found."
 msgstr ""
 
-#: app/Modules/Compress/AttachmentProcessor.php:106
+#: app/Modules/Compress/AttachmentProcessor.php:110
 msgid "This file type cannot be compressed. Supported types are JPEG, PNG and WebP."
 msgstr ""
 
-#: app/Modules/Compress/AttachmentProcessor.php:115
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:109
+#: app/Modules/Compress/AttachmentProcessor.php:119
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:115
 msgid "The image file is missing on the server."
 msgstr ""
 
-#: app/Modules/Compress/AttachmentProcessor.php:148
+#: app/Modules/Compress/AttachmentProcessor.php:152
 msgid "This image is already being compressed."
 msgstr ""
 
-#: app/Modules/Compress/AttachmentProcessor.php:396
+#: app/Modules/Compress/AttachmentProcessor.php:165
+msgid "This image is being converted, having its thumbnails regenerated or its EXIF data removed. Try again when that has finished."
+msgstr ""
+
+#: app/Modules/Compress/AttachmentProcessor.php:410
 msgid "The compressed image could not replace the original."
 msgstr ""
 
@@ -555,6 +2606,7 @@ msgstr ""
 
 #: app/Modules/Compress/CompressionJob.php:233
 #: app/Modules/Compress/CompressModule.php:219
+#: app/Modules/Compress/McpCompression.php:292
 msgid "No image compression library (ImageMagick or GD) is available on this server."
 msgstr ""
 
@@ -612,7 +2664,7 @@ msgid "This file type cannot be compressed."
 msgstr ""
 
 #: app/Modules/Compress/CompressionManager.php:201
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:415
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:651
 msgid "The image file is missing or unreadable on the server."
 msgstr ""
 
@@ -633,7 +2685,7 @@ msgid "The upload directory is not writable, so a temporary file could not be cr
 msgstr ""
 
 #: app/Modules/Compress/CompressionManager.php:300
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:444
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:684
 #: app/Modules/Compress/RestoreManager.php:199
 msgid "A temporary file could not be created."
 msgstr ""
@@ -654,27 +2706,27 @@ msgstr ""
 msgid "The compressed file does not match the original image format."
 msgstr ""
 
-#: app/Modules/Compress/CompressionSettings.php:76
+#: app/Modules/Compress/CompressionSettings.php:77
 msgid "High Quality"
 msgstr ""
 
-#: app/Modules/Compress/CompressionSettings.php:77
+#: app/Modules/Compress/CompressionSettings.php:78
 msgid "Smallest visual change. Modest file size savings."
 msgstr ""
 
-#: app/Modules/Compress/CompressionSettings.php:81
+#: app/Modules/Compress/CompressionSettings.php:82
 msgid "Balanced"
 msgstr ""
 
-#: app/Modules/Compress/CompressionSettings.php:82
+#: app/Modules/Compress/CompressionSettings.php:83
 msgid "Recommended. Good savings with no visible quality loss on most images."
 msgstr ""
 
-#: app/Modules/Compress/CompressionSettings.php:86
+#: app/Modules/Compress/CompressionSettings.php:87
 msgid "Maximum Compression"
 msgstr ""
 
-#: app/Modules/Compress/CompressionSettings.php:87
+#: app/Modules/Compress/CompressionSettings.php:88
 msgid "Largest savings. Quality loss may be visible on detailed images."
 msgstr ""
 
@@ -705,70 +2757,82 @@ msgstr ""
 msgid "This image type is not supported by the compression engine."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:100
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:106
 msgid "This file type cannot be converted. Supported types are JPEG, PNG and WebP."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:140
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:174
 msgid "Select at least one output format."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:147
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:181
 msgid "This image is already being converted."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:238
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:193
+msgid "This image is being compressed, having its thumbnails regenerated or its EXIF data removed. Try again when that has finished."
+msgstr ""
+
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:354
 msgid "The image could not be converted."
 msgstr ""
 
 #. translators: %s: image format name, e.g. WebP
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:275
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:391
 #, php-format
 msgid "This server cannot produce %s images."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:424
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:539
+msgid "A converted size could not be made. The existing copies were kept."
+msgstr ""
+
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:664
 msgid "The upload directory is not writable."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:433
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:673
 msgid "The source file is not a valid image."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:470
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:771
+msgid "A file with the converted name already exists and is not this image's own converted copy, so it was not replaced."
+msgstr ""
+
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:783
 msgid "The converted image could not be saved."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:493
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:801
 msgid "The converted file was not created."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:502
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:810
 msgid "The converted file is empty."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:516
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:824
 msgid "The converted file is not a valid image."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:525
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:833
 msgid "The converted file is not in the expected format."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/AttachmentConverter.php:532
+#: app/Modules/Compress/Conversion/AttachmentConverter.php:840
 msgid "The converted image does not match the original dimensions."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/ConversionManager.php:58
+#: app/Modules/Compress/Conversion/ConversionManager.php:61
 msgid "Unknown image format."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/ConversionManager.php:68
+#: app/Modules/Compress/Conversion/ConversionManager.php:71
 msgid "This image has no converted files."
 msgstr ""
 
 #. translators: %d: number of deleted files
-#: app/Modules/Compress/Conversion/ConversionManager.php:113
+#: app/Modules/Compress/Conversion/ConversionManager.php:125
 #, php-format
 msgid "%d converted file deleted."
 msgid_plural "%d converted files deleted."
@@ -788,11 +2852,11 @@ msgstr ""
 msgid "This output format is not supported."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/ConvertModule.php:91
+#: app/Modules/Compress/Conversion/ConvertModule.php:92
 msgid "Conversion settings saved."
 msgstr ""
 
-#: app/Modules/Compress/Conversion/ConvertModule.php:109
+#: app/Modules/Compress/Conversion/ConvertModule.php:110
 msgid "Select at least one image to convert."
 msgstr ""
 
@@ -802,6 +2866,71 @@ msgstr ""
 
 #: app/Modules/Compress/Conversion/ConvertModule.php:211
 msgid "Every supported image has already been converted."
+msgstr ""
+
+#: app/Modules/Compress/Conversion/McpConversion.php:156
+msgid "Unknown input. Allowed: ids, formats, quality, generated_sizes, include_converted. The whole library cannot be converted through MCP."
+msgstr ""
+
+#: app/Modules/Compress/Conversion/McpConversion.php:173
+msgid "formats must be a list of distinct formats: webp and/or avif."
+msgstr ""
+
+#: app/Modules/Compress/Conversion/McpConversion.php:184
+msgid "quality must map requested formats to whole numbers from 1 to 100, for example {\"webp\": 75}."
+msgstr ""
+
+#. translators: %s: input name.
+#: app/Modules/Compress/Conversion/McpConversion.php:191
+#: app/Modules/Compress/McpCompression.php:212
+#, php-format
+msgid "%s must be true or false."
+msgstr ""
+
+#. translators: %s: comma-separated option names.
+#: app/Modules/Compress/Conversion/McpConversion.php:231
+#, php-format
+msgid "These options need an active Media Library Tools Pro licence: %s. Nothing was changed; leave them out to convert to WebP with the preset quality."
+msgstr ""
+
+#: app/Modules/Compress/Conversion/McpConversion.php:239
+msgid "This server cannot produce WebP or AVIF images."
+msgstr ""
+
+#. translators: %s: format name, e.g. AVIF.
+#: app/Modules/Compress/Conversion/McpConversion.php:246
+#, php-format
+msgid "This server cannot produce %s images. Nothing was changed."
+msgstr ""
+
+#: app/Modules/Compress/Conversion/McpConversion.php:277
+msgid "The requested conversion settings cannot be applied on this site. Nothing was changed."
+msgstr ""
+
+#: app/Modules/Compress/McpCompression.php:178
+msgid "Unknown input. Allowed: scope, ids, mode, quality, backup_originals, compress_generated_sizes, include_compressed."
+msgstr ""
+
+#: app/Modules/Compress/McpCompression.php:182
+msgid "scope must be \"selected\" or \"library\"."
+msgstr ""
+
+#: app/Modules/Compress/McpCompression.php:191
+msgid "ids cannot be used with scope \"library\"."
+msgstr ""
+
+#: app/Modules/Compress/McpCompression.php:197
+msgid "mode must be high_quality, balanced or maximum."
+msgstr ""
+
+#: app/Modules/Compress/McpCompression.php:203
+msgid "quality must be a whole number from 1 to 100."
+msgstr ""
+
+#. translators: %s: comma-separated option names.
+#: app/Modules/Compress/McpCompression.php:257
+#, php-format
+msgid "These options need an active Media Library Tools Pro licence: %s. Leave them out to compress with the Free settings."
 msgstr ""
 
 #: app/Modules/Compress/RestoreManager.php:56
@@ -832,221 +2961,374 @@ msgstr ""
 msgid "The original image could not be put back in place."
 msgstr ""
 
-#: app/Modules/Duplicate/DuplicateScanner.php:388
+#: app/Modules/Duplicate/DuplicateScanner.php:405
 msgid "Duplicate scan results cleared."
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:75
+#: app/Modules/Duplicate/DuplicateTrash.php:61
+#: app/Modules/Duplicate/DuplicateTrash.php:67
+msgid "The image was not found."
+msgstr ""
+
+#: app/Modules/Duplicate/DuplicateTrash.php:64
+msgid "The image is already in the trash."
+msgstr ""
+
+#: app/Modules/Duplicate/DuplicateTrash.php:70
+msgid "You may not delete this image."
+msgstr ""
+
+#: app/Modules/Duplicate/DuplicateTrash.php:73
+msgid "The trash is turned off on this site (EMPTY_TRASH_DAYS is 0), so the image was not moved. Images are never deleted permanently here."
+msgstr ""
+
+#: app/Modules/Duplicate/DuplicateTrash.php:76
+msgid "This image is the site logo or site icon, so it was not moved to the trash."
+msgstr ""
+
+#: app/Modules/Duplicate/DuplicateTrash.php:92
+msgid "The trash is turned off on this site, so the image was not moved."
+msgstr ""
+
+#: app/Modules/Duplicate/DuplicateTrash.php:93
+msgid "The image could not be moved to the trash. Nothing was changed."
+msgstr ""
+
+#: app/Modules/Duplicate/DuplicateTrash.php:101
+msgid "The image was moved to the trash. You can restore it from the Media Library trash."
+msgstr ""
+
+#: app/Modules/Duplicate/DuplicateTrash.php:130
+msgid "Another operation (compression, conversion, EXIF, rename or thumbnail regeneration) is working on this image. Try again when it has finished."
+msgstr ""
+
+#: app/Modules/ExifData/ExifDataReader.php:128
 msgid "EXIF data is only available for JPEG, TIFF, and WebP images."
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:87
-#: app/Modules/ExifData/ExifDataReader.php:1090
-#: app/Modules/ExifData/ExifStripper.php:46
+#: app/Modules/ExifData/ExifDataReader.php:140
+#: app/Modules/ExifData/ExifDataReader.php:1160
+#: app/Modules/ExifData/ExifStripper.php:83
 msgid "Image file not found on server."
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:98
-#: app/Modules/ExifData/ExifDataReader.php:1097
+#: app/Modules/ExifData/ExifDataReader.php:151
+#: app/Modules/ExifData/ExifDataReader.php:1167
 msgid "PHP EXIF extension is not enabled on this server."
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:111
-#: app/Modules/ExifData/ExifDataReader.php:494
+#: app/Modules/ExifData/ExifDataReader.php:164
+#: app/Modules/ExifData/ExifDataReader.php:564
 msgid "No EXIF data found for this image."
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:140
+#: app/Modules/ExifData/ExifDataReader.php:209
 msgid "Software"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:143
+#: app/Modules/ExifData/ExifDataReader.php:212
 msgid "Image Width"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:144
+#: app/Modules/ExifData/ExifDataReader.php:213
 msgid "Image Height"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:145
+#: app/Modules/ExifData/ExifDataReader.php:214
 msgid "EXIF Width"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:146
+#: app/Modules/ExifData/ExifDataReader.php:215
 msgid "EXIF Height"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:147
+#: app/Modules/ExifData/ExifDataReader.php:216
 msgid "Orientation"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:148
+#: app/Modules/ExifData/ExifDataReader.php:217
 msgid "Bits Per Sample"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:151
-#: app/Modules/ExifData/ExifDataReader.php:453
+#: app/Modules/ExifData/ExifDataReader.php:220
+#: app/Modules/ExifData/ExifDataReader.php:523
 msgid "Exposure Time"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:152
-#: app/Modules/ExifData/ExifDataReader.php:452
+#: app/Modules/ExifData/ExifDataReader.php:221
+#: app/Modules/ExifData/ExifDataReader.php:522
 msgid "Aperture"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:154
+#: app/Modules/ExifData/ExifDataReader.php:223
 msgid "Exposure Program"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:155
+#: app/Modules/ExifData/ExifDataReader.php:224
 msgid "Exposure Bias"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:156
+#: app/Modules/ExifData/ExifDataReader.php:225
 msgid "Metering Mode"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:157
+#: app/Modules/ExifData/ExifDataReader.php:226
 msgid "Flash"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:158
+#: app/Modules/ExifData/ExifDataReader.php:227
 msgid "Focal Length"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:159
+#: app/Modules/ExifData/ExifDataReader.php:228
 msgid "35mm Focal Length"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:162
-#: app/Modules/ExifData/ExifDataReader.php:469
+#: app/Modules/ExifData/ExifDataReader.php:231
+#: app/Modules/ExifData/ExifDataReader.php:539
 msgid "Latitude"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:163
-#: app/Modules/ExifData/ExifDataReader.php:472
+#: app/Modules/ExifData/ExifDataReader.php:232
+#: app/Modules/ExifData/ExifDataReader.php:542
 msgid "Longitude"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:164
+#: app/Modules/ExifData/ExifDataReader.php:233
 msgid "Altitude"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:167
-#: app/Modules/ExifData/ExifDataReader.php:455
+#: app/Modules/ExifData/ExifDataReader.php:236
+#: app/Modules/ExifData/ExifDataReader.php:525
 msgid "Artist"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:168
-#: app/Modules/ExifData/ExifDataReader.php:454
+#: app/Modules/ExifData/ExifDataReader.php:237
+#: app/Modules/ExifData/ExifDataReader.php:524
 msgid "Copyright"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:169
+#: app/Modules/ExifData/ExifDataReader.php:238
 msgid "User Comment"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:450
+#: app/Modules/ExifData/ExifDataReader.php:520
 msgid "Date Taken"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:501
+#: app/Modules/ExifData/ExifDataReader.php:571
 msgid "Image"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:503
+#: app/Modules/ExifData/ExifDataReader.php:573
 msgid "GPS"
 msgstr ""
 
-#: app/Modules/ExifData/ExifDataReader.php:505
+#: app/Modules/ExifData/ExifDataReader.php:575
 msgid "Generated Sizes"
 msgstr ""
 
-#: app/Modules/ExifData/ExifScanner.php:202
+#: app/Modules/ExifData/ExifScanner.php:255
 msgid "EXIF scan results cleared."
 msgstr ""
 
-#: app/Modules/ExifData/ExifStripper.php:57
+#: app/Modules/ExifData/ExifStripper.php:98
 msgid "EXIF stripping is only supported for JPEG images."
 msgstr ""
 
-#: app/Modules/ExifData/ExifStripper.php:65
+#: app/Modules/ExifData/ExifStripper.php:106
 msgid "Image file is not writable. Check file permissions."
 msgstr ""
 
-#: app/Modules/ExifData/ExifStripper.php:73
-msgid "PHP GD library is not available on this server."
-msgstr ""
-
-#: app/Modules/ExifData/ExifStripper.php:82
-msgid "Failed to create image backup."
-msgstr ""
-
-#: app/Modules/ExifData/ExifStripper.php:94
-msgid "Failed to load image. The file may be corrupted."
-msgstr ""
-
-#: app/Modules/ExifData/ExifStripper.php:109
-msgid "Failed to save image after stripping EXIF."
+#: app/Modules/ExifData/ExifStripper.php:114
+msgid "EXIF stripping needs images stored on this server; offloaded storage is not supported."
 msgstr ""
 
 #: app/Modules/ExifData/ExifStripper.php:121
+msgid "This image is being compressed, converted or having its thumbnails regenerated. Try again when that has finished."
+msgstr ""
+
+#: app/Modules/ExifData/ExifStripper.php:129
+msgid "EXIF is already being removed from this image. Try again in a moment."
+msgstr ""
+
+#: app/Modules/ExifData/ExifStripper.php:183
+msgid "EXIF metadata was removed from some of this image's files, but not from the image itself."
+msgstr ""
+
+#: app/Modules/ExifData/ExifStripper.php:186
+msgid "The EXIF metadata could not be removed from this image. The file was not changed."
+msgstr ""
+
+#: app/Modules/ExifData/ExifStripper.php:189
+msgid "EXIF metadata was removed from the image, but some of its other files could not be cleaned."
+msgstr ""
+
+#: app/Modules/ExifData/ExifStripper.php:192
 msgid "EXIF metadata stripped successfully."
 msgstr ""
 
-#: app/Modules/Regenerate/RegenerateThumbnails.php:142
+#: app/Modules/ExifData/ExifStripper.php:195
+msgid "This image has no EXIF metadata to remove."
+msgstr ""
+
+#: app/Modules/Mcp/McpConnection.php:114
+msgid "MCP access is turned off. Turn it on first."
+msgstr ""
+
+#: app/Modules/Mcp/McpConnection.php:117
+msgid "Choose an MCP client."
+msgstr ""
+
+#. translators: 1: MCP client name, 2: date and time (UTC).
+#: app/Modules/Mcp/McpConnection.php:128
+#, php-format
+msgid "Media Library Tools MCP – %1$s (%2$s)"
+msgstr ""
+
+#: app/Modules/Mcp/McpConnection.php:132
+msgid "The Application Password could not be created."
+msgstr ""
+
+#: app/Modules/Mcp/McpConnection.php:153
+msgid "Application Passwords are not available on this site. The site may need HTTPS, or a plugin may have turned them off."
+msgstr ""
+
+#: app/Modules/Mcp/McpConnection.php:156
+msgid "Could not determine the current user."
+msgstr ""
+
+#: app/Modules/Mcp/McpConnection.php:159
+msgid "Application Passwords are turned off for your account."
+msgstr ""
+
+#: app/Modules/Regenerate/McpRegenerate.php:148
+msgid "Pass ids: a list of 1 to 20 distinct attachment IDs (positive integers). Nothing else is accepted; the whole library cannot be regenerated through MCP."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:411
+msgid "Not found in the media library."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:412
+msgid "The image is in the trash."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:413
+msgid "Not an image."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:414
+msgid "You are not allowed to edit this image."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:415
+msgid "The image is being compressed, converted, regenerated or having its EXIF removed. Try again later."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:416
+msgid "The image is stored off this server, which is not supported."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:417
 msgid "File not found on disk."
 msgstr ""
 
-#. translators: 1: MIME type, 2: error message
-#: app/Modules/Regenerate/RegenerateThumbnails.php:157
-#, php-format
-msgid "Image editor cannot handle %1$s: %2$s"
+#: app/Modules/Regenerate/RegenerateThumbnails.php:418
+msgid "The full-size original recorded for this image is missing or unreadable. Nothing was changed."
 msgstr ""
 
-#: app/Modules/Regenerate/RegenerateThumbnails.php:187
-msgid "Could not generate metadata (unsupported format?)."
+#: app/Modules/Regenerate/RegenerateThumbnails.php:419
+msgid "No image editor on this server can open this file. Nothing was changed."
 msgstr ""
 
-#: app/Modules/Rename/RenameModule.php:74
+#: app/Modules/Regenerate/RegenerateThumbnails.php:420
+msgid "A temporary copy of the image could not be made. Nothing was changed."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:421
+msgid "An image size could not be created. Nothing was changed."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:422
+msgid "Some image size files could not be replaced. The image's records match the files on disk."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:424
+msgid "The image could not be regenerated."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:860
+msgid "A thumbnail regeneration is already running. Wait for it to finish or stop it first."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:869
+msgid "Select at least one image."
+msgstr ""
+
+#: app/Modules/Regenerate/RegenerateThumbnails.php:906
+msgid "That is not the current regeneration job."
+msgstr ""
+
+#: app/Modules/Rename/McpRename.php:455
+msgid "A bulk rename is already running. Nothing was renamed; the confirmation token was not used. Try again when tsmlt/get-media-rename-status no longer reports it running."
+msgstr ""
+
+#: app/Modules/Rename/RenameJob.php:148
+msgid "A bulk rename is already running."
+msgstr ""
+
+#: app/Modules/Rename/RenameJob.php:160
+msgid "A bulk rename takes 1 to 20 attachments, each with a name."
+msgstr ""
+
+#: app/Modules/Rename/RenameJob.php:207
+msgid "That is not the current bulk rename."
+msgstr ""
+
+#: app/Modules/Rename/RenameModule.php:90
 msgid "Rename failed. Please try again."
 msgstr ""
 
-#: app/Modules/Rename/RenameModule.php:103
+#: app/Modules/Rename/RenameModule.php:120
+msgid "This rename option is not available for this file (it needs Media Library Tools Pro and a post title, SKU or alt text to use). Nothing was renamed."
+msgstr ""
+
+#: app/Modules/Rename/RenameModule.php:126
 msgid "Renamed."
 msgstr ""
 
-#: app/Modules/Rename/RenameModule.php:105
+#: app/Modules/Rename/RenameModule.php:128
 msgid "Rename failed. The file may not exist or file permissions may be incorrect."
 msgstr ""
 
-#: app/Modules/Rename/RenameModule.php:124
+#: app/Modules/Rename/RenameModule.php:147
 msgid "Update failed."
 msgstr ""
 
-#: app/Modules/Rename/RenameModule.php:143
-#: app/Modules/Rename/RenameModule.php:156
-#: app/Modules/Rename/RenameModule.php:176
+#: app/Modules/Rename/RenameModule.php:166
+#: app/Modules/Rename/RenameModule.php:179
+#: app/Modules/Rename/RenameModule.php:199
 msgid "Saved."
 msgstr ""
 
-#: app/Modules/Rename/RenameModule.php:173
+#: app/Modules/Rename/RenameModule.php:196
 msgid "The Title has been saved."
 msgstr ""
 
-#: app/Modules/Rename/RenameModule.php:174
+#: app/Modules/Rename/RenameModule.php:197
 msgid "The Caption has been saved."
 msgstr ""
 
-#: app/Modules/Rename/RenameModule.php:175
+#: app/Modules/Rename/RenameModule.php:198
 msgid "Content has been saved."
 msgstr ""
 
-#: app/Modules/Rename/RenameModule.php:200
+#: app/Modules/Rename/RenameModule.php:223
 msgid "Groups have been saved."
 msgstr ""
 
-#: app/Modules/Rename/RenameModule.php:221
+#: app/Modules/Rename/RenameModule.php:244
 msgid "Update failed. Please try to fix."
 msgstr ""
 
@@ -1098,19 +3380,351 @@ msgstr ""
 msgid "Could not delete directory. Check file permissions."
 msgstr ""
 
+#: app/Modules/Settings/SettingsCatalog.php:119
+msgid "Media per page"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:120
+msgid "Unlisted files per page"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:121
+msgid "Disabled image sizes"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:122
+msgid "Alt text on upload"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:123
+msgid "Caption on upload"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:124
+msgid "Description on upload"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:125
+msgid "Custom alt text on upload"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:126
+msgid "Custom caption on upload"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:127
+msgid "Custom description on upload"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:128
+msgid "Process EXIF data on upload"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:129
+msgid "Fill empty fields from EXIF on upload"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:130
+msgid "Set the media date from EXIF on upload"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:131
+msgid "Compression level"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:132
+msgid "Convert to WebP"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:133
+msgid "Serve WebP/AVIF to supporting browsers"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:134
+msgid "AI provider"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:135
+msgid "AI output language (empty: the site language)"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:136
+msgid "ChatGPT model (empty: the default model)"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:137
+msgid "Gemini model (empty: the default model)"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:138
+msgid "Claude model (empty: the default model)"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:139
+msgid "Most AI suggestions per field"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:140
+msgid "Track media usage on the front end"
+msgstr ""
+
+#: app/Modules/Trash/AdminTrash.php:80
+msgid "Trash is disabled on this site (EMPTY_TRASH_DAYS is 0 or not a whole number of days), so media cannot be moved to the trash. Nothing was changed."
+msgstr ""
+
+#: app/Modules/Trash/MediaTrash.php:278
+msgid "Permanent deletion is not available through MCP. Before permanently deleting media, inspect the entire website for dependencies, create and verify a backup, then log in to WordPress Admin and carefully perform the deletion manually."
+msgstr ""
+
+#: app/Modules/Trash/MediaTrash.php:681
+msgid "A confirmation_token from tsmlt/preview-trash-media is required."
+msgstr ""
+
+#: app/Modules/Trash/MediaTrash.php:686
+#: app/Modules/Trash/MediaTrash.php:699
+msgid "The confirmation token is unknown or was already used. Run tsmlt/preview-trash-media again."
+msgstr ""
+
+#: app/Modules/Trash/MediaTrash.php:690
+msgid "The confirmation token expired. Run tsmlt/preview-trash-media again."
+msgstr ""
+
+#: app/Modules/Trash/MediaTrash.php:696
+msgid "The confirmation token was issued for a different set of attachments. Pass exactly the IDs that were previewed, or preview again."
+msgstr ""
+
+#: app/Modules/UsedWhere/BatchTransaction.php:593
+msgid "A usage record changed while the scan was saving it."
+msgstr ""
+
+#: app/Modules/UsedWhere/BatchTransaction.php:609
+msgid "Database error while saving a usage scan batch."
+msgstr ""
+
+#. translators: 1: posts processed, 2: posts to process.
+#: app/Modules/UsedWhere/UsageClassifier.php:294
+#, php-format
+msgid "%1$d of %2$d posts"
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:302
+msgid "No usage scan has run"
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:303
+msgid "There are no scan results (no scan has run, or the results were cleared), so there is nothing to show where this image is used."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:304
+msgid "Run a scan."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:309
+msgid "The scan stopped making progress"
+msgstr ""
+
+#. translators: %s: progress such as "40 of 120 posts".
+#: app/Modules/UsedWhere/UsageClassifier.php:311
+#, php-format
+msgid "The scan has not processed a batch for over 3 minutes (at %s), so not every post was checked. WP-Cron may not be running."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:312
+msgid "Make sure WP-Cron runs on this site, then start the scan again."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:317
+msgid "The scan is still running"
+msgstr ""
+
+#. translators: %s: progress such as "40 of 120 posts".
+#: app/Modules/UsedWhere/UsageClassifier.php:319
+#, php-format
+msgid "The scan has checked %s so far; the post that uses this image may not have been reached yet."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:320
+msgid "Wait for the scan to finish."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:325
+msgid "The scan was cancelled"
+msgstr ""
+
+#. translators: %s: progress such as "40 of 120 posts".
+#: app/Modules/UsedWhere/UsageClassifier.php:327
+#, php-format
+msgid "The scan was cancelled at %s, so not every post was checked."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:328
+#: app/Modules/UsedWhere/UsageClassifier.php:348
+msgid "Run a new scan and let it finish."
+msgstr ""
+
+#. translators: %s: progress such as "40 of 120 posts".
+#: app/Modules/UsedWhere/UsageClassifier.php:333
+#, php-format
+msgid "The scan stopped with an error at %s, so not every post was checked."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:338
+msgid "The scan failed"
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:340
+msgid "Fix the problem described in the error, then run a new scan."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:341
+msgid "The error message was not recorded."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:346
+msgid "The scan did not finish"
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:347
+msgid "The stored scan status does not show a finished scan, so the results are incomplete."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:355
+msgid "Scan coverage was not recorded"
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:356
+msgid "The last scan was made by an earlier plugin version and did not record which post types it checked or what it could not check, so \"no usage found\" cannot be trusted."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:357
+msgid "Run a new scan; the current version records its coverage."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:363
+msgid "WooCommerce was inactive during the scan"
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:364
+msgid "Products and variations were scanned, but product category images and rendered product pages could not be checked while WooCommerce was inactive."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:365
+msgid "Activate WooCommerce, then run a new scan."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:374
+msgid "WooCommerce products were not scanned"
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:375
+msgid "WooCommerce content exists, but the tsmlt_used_where_scannable_post_types filter left it out of the scan, so its images may not be detected."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:376
+msgid "Remove the filter that excludes products or variations, then run a new scan."
+msgstr ""
+
+#. translators: %s: post types.
+#: app/Modules/UsedWhere/UsageClassifier.php:379
+#, php-format
+msgid "Not scanned: %s"
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:386
+#: app/Modules/UsedWhere/UsageClassifier.php:410
+msgid "The exact reason is not known"
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:387
+msgid "The scan completed but its coverage is not verified, and the stored data does not say why."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:388
+#: app/Modules/UsedWhere/UsageClassifier.php:402
+#: app/Modules/UsedWhere/UsageClassifier.php:412
+msgid "Run a new scan."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:399
+msgid "Uploaded after the scan started"
+msgstr ""
+
+#. translators: 1: upload time, 2: scan start time.
+#: app/Modules/UsedWhere/UsageClassifier.php:401
+#, php-format
+msgid "This image was uploaded on %1$s, after the scan started on %2$s, so the scan did not check it."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:411
+msgid "The stored scan data does not show why this image cannot be confirmed as unused."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:462
+msgid "No scan results are stored."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:465
+msgid "The scan did not finish, so not every post was checked."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:468
+msgid "Which post types the scan checked was not recorded."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:471
+msgid "What the scan could not check (coverage gaps) was not recorded."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:474
+msgid "Product category images and rendered product pages were not checked."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:477
+msgid "The scan error message was not recorded."
+msgstr ""
+
+#. translators: 1: post type, 2: post ID.
+#: app/Modules/UsedWhere/UsageClassifier.php:497
+#, php-format
+msgid "Uploaded to (attached to) %1$s #%2$d."
+msgstr ""
+
+#. translators: 1: term ID, 2: taxonomy.
+#: app/Modules/UsedWhere/UsageClassifier.php:514
+#, php-format
+msgid "Set as the image of term #%1$d (%2$s), which the scan could not check."
+msgstr ""
+
+#. translators: 1: term ID, 2: taxonomy.
+#: app/Modules/UsedWhere/UsageClassifier.php:514
+msgid "unknown taxonomy"
+msgstr ""
+
+#: app/Modules/UsedWhere/UsageClassifier.php:518
+msgid "No direct link to a product, variation or product category was found for this image in the database; it stays unknown because those sources were not fully checked."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsedWhereScanner.php:484
+msgid "Usage verification may be incomplete. WooCommerce is inactive, so some product and variation images may not be detected as used. These images must not be treated as unused or moved to Trash until their usage can be verified."
+msgstr ""
+
+#: app/Modules/UsedWhere/UsedWhereScanner.php:487
+msgid "Usage verification may be incomplete. WooCommerce products or variations were left out of the scan (by the tsmlt_used_where_scannable_post_types filter), so their images may not be detected as used. Do not treat these images as unused or move them to Trash."
+msgstr ""
+
 #. translators: %d: order number
-#: app/Modules/UsedWhere/UsedWhereScanner.php:427
+#: app/Modules/UsedWhere/UsedWhereScanner.php:590
 #, php-format
 msgid "Order #%d"
 msgstr ""
 
-#: app/Modules/UsedWhere/UsedWhereScanner.php:2365
+#: app/Modules/UsedWhere/UsedWhereScanner.php:3265
 msgid "Scan cleared successfully."
 msgstr ""
 
-#: app/Modules/UsedWhere/UsedWhereScanner.php:2484
-#: app/Modules/UsedWhere/UsedWhereScanner.php:2613
-#: app/Modules/UsedWhere/UsedWhereScanner.php:3660
+#: app/Modules/UsedWhere/UsedWhereScanner.php:3385
+#: app/Modules/UsedWhere/UsedWhereScanner.php:3904
+#: app/Modules/UsedWhere/UsedWhereScanner.php:4996
 msgid "Site Settings"
 msgstr ""
 

@@ -31,6 +31,14 @@ class RenameModule {
 	private function __construct() {}
 
 	/**
+	 * Rename strategy keywords the Rename page sends in place of a name; the
+	 * `tsmlt_attachment_rename_to` filter (Pro) turns them into a name.
+	 *
+	 * @var string[]
+	 */
+	const STRATEGY_KEYWORDS = [ 'bulkRenameByPostTitle', 'bulkRenameBySKU', 'bulkRenameByAltText' ];
+
+	/**
 	 * Dispatch a single-media update request to the appropriate handler.
 	 *
 	 * @param array $parameters Sanitised request parameters.
@@ -52,8 +60,16 @@ class RenameModule {
 			return $this->handle_rename( $parameters );
 		}
 
-		// Handle Bulk Edit by post title.
+		// Handle Bulk Edit by post title — a Pro feature, so refuse it here,
+		// before anything is read or written, unless Pro is licensed. The UI
+		// hides the action too, but a request can be sent without the UI.
 		if ( ! empty( $parameters['bulkEditPostTitle'] ) ) {
+			if ( ! tsmlt()->has_pro() ) {
+				return [
+					'updated' => false,
+					'message' => Fns::pro_required_message(),
+				];
+			}
 			return $this->handle_bulk_edit( $parameters );
 		}
 
@@ -97,6 +113,13 @@ class RenameModule {
 		 * @param \WP_Post $attachment Attachment object.
 		 */
 		$rename_to = apply_filters( 'tsmlt_attachment_rename_to', $rename_to, $new_name, $post_id, $attachment );
+
+		// A rename strategy keyword that nothing resolved (no licence, or no
+		// post title, SKU or alt text to use) is never used as a file name.
+		if ( in_array( $rename_to, self::STRATEGY_KEYWORDS, true ) ) {
+			$result['message'] = esc_html__( 'This rename option is not available for this file (it needs Media Library Tools Pro and a post title, SKU or alt text to use). Nothing was renamed.', 'media-library-tools' );
+			return $result;
+		}
 
 		if ( ! empty( $rename_to ) && Fns::wp_rename_attachment( $attachment->ID, $rename_to ) ) {
 			$result['updated'] = true;

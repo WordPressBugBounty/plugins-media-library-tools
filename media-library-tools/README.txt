@@ -2,8 +2,8 @@
 Contributors: tinysolution, mehediihasan
 Tags: rename, duplicate, compress images, csv export import, alt text
 Requires at least: 6.5
-Tested up to: 7.1
-Stable tag: 2.4.0
+Tested up to: 7.2
+Stable tag: 2.5.0
 Requires PHP: 7.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
@@ -46,7 +46,7 @@ Most WordPress sites accumulate hundreds or thousands of media files over time �
 
 = AI Content Generator =
 * Generate SEO-optimized alt text, title, caption, description, and filename for any media file
-* Supports three AI providers: **ChatGPT** (GPT-4o, GPT-5, and more), **Google Gemini** (2.0 Flash, 1.5 Pro), and **Anthropic Claude** (Haiku, Sonnet, Opus)
+* Supports three AI providers: **ChatGPT** (GPT-6, GPT-5.6, GPT-4o, and more), **Google Gemini** (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, and 2.5), and **Anthropic Claude** (Haiku, Sonnet and Opus 5.5 and 4.x)
 * AI considers your site name, tagline, existing metadata, and attached post context for accurate, relevant results
 * Free plan includes 1 AI suggestion per field
 
@@ -247,13 +247,13 @@ All free features, plus:
 == AI Content Generator – Supported Models ==
 
 = ChatGPT =
-GPT-5.1, GPT-5 Mini, GPT-4o, GPT-4o Mini, GPT-4.1, and more
+GPT-6 Astra, GPT-6.1 Sol, GPT-6 Luna, GPT-5.6, GPT-5.5, GPT-4o, GPT-4o Mini, GPT-4.1, and more
 
 = Google Gemini =
-Gemini 2.0 Flash, Gemini 2.0 Flash Lite, Gemini 1.5 Pro, Gemini 1.5 Flash
+Gemini 3.5 Flash-Lite (default), Gemini 3.6 Flash, Gemini 3.8 Flash. Gemini 2.5 Flash, 2.5 Flash-Lite and 2.5 Pro remain available for Google accounts that have used them before; Google limits them for new accounts.
 
 = Anthropic Claude =
-Claude Haiku, Claude Sonnet, Claude Opus
+Claude Haiku 5.5 (default), Claude Sonnet 5.5, Claude Opus 5.5, Claude Haiku 4.5, Claude Sonnet 4.6, Claude Opus 4.6
 
 **What the AI generates:**
 
@@ -443,13 +443,22 @@ Yes — this is a Pro feature. Enable **Auto Inject Alt Text** in **Settings > R
 Go to **Settings > AI Settings**, select your AI provider (ChatGPT, Google Gemini, or Anthropic Claude), enter your API key, and choose a model. Then open the **Media Table** or **Media Rename** table and click the **AI** button on any media item. The plugin sends the file metadata (and the image itself in Pro) to the AI and returns SEO-optimized suggestions for title, alt text, caption, description, and filename.
 
 = Which AI providers and models are supported? =
-The plugin supports **ChatGPT** (GPT-5, GPT-5 Mini, GPT-4o, GPT-4.1, and more), **Google Gemini** (2.0 Flash, 2.0 Flash Lite, 1.5 Pro, 1.5 Flash), and **Anthropic Claude** (Haiku, Sonnet, Opus). You can switch providers and models at any time in Settings.
+The plugin supports **ChatGPT** (GPT-6, GPT-5.6, GPT-5.5, GPT-4o, GPT-4.1, and more), **Google Gemini** (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, and the 2.5 models for accounts that already use them), and **Anthropic Claude** (Haiku, Sonnet and Opus 5.5, plus Haiku 4.5, Sonnet 4.6 and Opus 4.6). You can switch providers and models at any time in Settings. If a model you saved is retired by its provider, the plugin switches to the provider's recommended replacement on the retirement date and the settings page shows the change.
 
 = What is the difference between free and Pro AI generation? =
 The free version returns 1 AI suggestion per field. The **Pro version** returns up to 10 suggestions per field so you can pick the best one, and it also supports **Image Vision** — sending the actual image file to the AI provider for visual analysis, which produces significantly more accurate and descriptive alt text and captions.
 
 = Does AI generation send my images to a third-party server? =
 In the free version, only text metadata (filename, existing alt text, post title, site name) is sent to the AI provider. In Pro, if you enable **Image Vision**, the image is base64-encoded and included in the API request. All communication is encrypted via HTTPS. No data is stored by this plugin; it is sent directly to your chosen provider (OpenAI, Google, or Anthropic) under their respective privacy policies.
+
+= How are my AI API keys stored? =
+API keys are encrypted before they are saved, using your site's WordPress security keys from `wp-config.php` — no setup is needed. Once saved, a key is never shown again: the settings page shows a hidden placeholder (••••) and lets you replace or remove it. Keys saved by earlier versions are encrypted automatically the next time someone opens the WordPress admin area; you do not need to re-enter them.
+
+Encryption protects your keys if a copy of the database leaks. It cannot protect them if someone obtains both the database and `wp-config.php`, or can run code on your site. Use your AI provider's spending limits as a safeguard, and rotate a key with the provider if you suspect it was exposed.
+
+If your WordPress security keys change — for example a security plugin rotates them, you move to a new host with a new `wp-config.php`, or you create a staging copy — saved API keys can no longer be read. AI generation pauses (nothing is sent to the provider) and an admin notice explains how to fix it: re-enter the key, or restore the previous security keys.
+
+**Downgrading:** versions before 2.5.0 cannot read encrypted keys. If you go back to an older version, re-enter your API keys in Settings > AI Settings.
 
 = Do I need to pay for AI generation? =
 The plugin itself does not charge for AI generation. You need an API key from your chosen provider (OpenAI, Google AI Studio, or Anthropic). Each provider has their own pricing — most offer a generous free tier that covers typical media library use. You are billed directly by the provider based on usage.
@@ -533,6 +542,32 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 ---
 
 == Changelog ==
+= 2.5.0 (Dec XX, 2026)=
+* Feature: MCP integration. AI assistants such as Claude can search, review and update your media library through the official MCP Adapter plugin. Requires WordPress 6.9+.
+* Feature: MCP tools for media details and metadata, image previews, EXIF fields, Media Groups, Used Where, duplicates, an EXIF privacy scan, media health, and read-only image sizes and settings.
+* Feature: MCP tools to trash and restore media, rename files, compress images, create WebP copies, regenerate thumbnails and export selected media to CSV. File changes and trashing start with a preview and need your confirmation. Media is never deleted permanently through MCP.
+* Feature: MCP Connection page with setup instructions for MCP clients and a switch to turn off MCP access. Connect through the MCP Adapter's default server or the administrator-only endpoint at /wp-json/media-library-tools/mcp.
+* Feature: Move to Trash button for duplicate images.
+* Feature: Unknown tab in Used Where that explains why an image's usage could not be confirmed.
+* Feature: EXIF on Upload settings to process EXIF, fill metadata and set the media date from EXIF. Off by default.
+* Improvement: Removing all EXIF is now lossless. Only metadata is removed; the image is not re-encoded. The full-size original, generated sizes and pre-edit backups are cleaned too, and each file is replaced only after the cleaned copy is verified.
+* Improvement: Renaming a file now also renames the full-size original of large uploads and updates its image sizes and WebP copies.
+* Improvement: Used Where scans cover WooCommerce products and variations even when WooCommerce is inactive, and work on databases without InnoDB tables.
+* Improvement: Bulk trash and restore use the WordPress trash and skip media you cannot delete.
+* Improvement: AI providers are shown as cards with the active key and model, and AI generation uses the current alt text as context.
+* Improvement: New Claude models (Haiku 5.5, Sonnet 5.5, Opus 5.5) and Gemini models (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash).
+* Change: Claude Haiku 5.5 and Gemini 3.5 Flash-Lite are the new default models; a model you chose is kept. Claude Sonnet 4.5 retires on November 30, 2026 and is replaced by Claude Sonnet 5.5. Saved Gemini 3.5 Flash and 3.7 Flash settings now use Gemini 3.6 Flash and 3.8 Flash.
+* Security: AI API keys are encrypted when saved and never sent back to the browser. Existing keys are encrypted automatically. If a key can no longer be read, AI generation pauses and a notice explains how to fix it.
+* Security: Updated the bundled SVG sanitizer to fix CVE-2026-107379, CVE-2026-107380 and CVE-2026-107381. Malformed, empty and custom-entity SVG uploads are rejected.
+* Security: AI generation works only on media items the user can edit.
+* Security: Admin CSV exports are protected against spreadsheet formula injection.
+* Security: The Used Where debug log is off by default, and the old public log file is removed.
+* Fix: Used Where scans no longer reset the attached post of your media.
+* Fix: EXIF is read from JPEG files stored with another MIME type, such as converted HEIC uploads.
+* Fix: Thousands separators in EXIF shutter speed values.
+* Fix: Backslashes are kept in new Media Group names.
+* Note: If you downgrade below 2.5.0, re-enter your AI API keys.
+
 = 2.4.0 (Sep 15, 2026)=
 * Feature: Bulk AI Generate — select media and generate Title, Alt Text, Caption and Description for all of them. Pro only.
 * Feature: Suggest Filename with AI in the Rename table. Files are never renamed until you apply a suggestion. Pro only.
@@ -550,3 +585,6 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 
 [See changelog for all versions.](https://raw.githubusercontent.com/wptinysolution/WP-Changelog/refs/heads/main/media-library-tools.txt)
 
+== Upgrade Notice ==
+= 2.5.0 =
+AI API keys are now encrypted and migrate automatically. If you later downgrade below 2.5.0, re-enter your API keys.

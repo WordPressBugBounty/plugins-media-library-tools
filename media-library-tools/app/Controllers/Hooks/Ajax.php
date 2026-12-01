@@ -15,9 +15,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 use TinySolutions\mlt\Helpers\Fns;
 use TinySolutions\mlt\Modules\Rubbish\RubbishScanner;
 use TinySolutions\mlt\Modules\Duplicate\DuplicateScanner;
+use TinySolutions\mlt\Modules\Duplicate\DuplicateTrash;
+use TinySolutions\mlt\Abilities\McpAccess;
+use TinySolutions\mlt\Modules\Mcp\McpConnection;
 use TinySolutions\mlt\Modules\Rename\RenameModule;
+use TinySolutions\mlt\Modules\Trash\AdminTrash;
 use TinySolutions\mlt\Modules\ImageSize\ImageSizeModule;
+use TinySolutions\mlt\Modules\UsedWhere\ScanStartLock;
 use TinySolutions\mlt\Modules\UsedWhere\UsedWhereScanner;
+use TinySolutions\mlt\Modules\UsedWhere\UsageClassifier;
 use TinySolutions\mlt\Modules\Regenerate\RegenerateThumbnails;
 use TinySolutions\mlt\Modules\ExifData\ExifDataReader;
 use TinySolutions\mlt\Modules\ExifData\ExifScanner;
@@ -82,6 +88,9 @@ class Ajax {
 		add_action( 'wp_ajax_tsmlt_duplicate_get_results', [ $this, 'duplicate_get_results' ] );
 		add_action( 'wp_ajax_tsmlt_duplicate_get_status', [ $this, 'duplicate_get_status' ] );
 		add_action( 'wp_ajax_tsmlt_duplicate_clear', [ $this, 'duplicate_clear' ] );
+		add_action( 'wp_ajax_tsmlt_duplicate_trash', [ $this, 'duplicate_trash' ] );
+		add_action( 'wp_ajax_tsmlt_mcp_save_access', [ $this, 'mcp_save_access' ] );
+		add_action( 'wp_ajax_tsmlt_mcp_create_credentials', [ $this, 'mcp_create_credentials' ] );
 		add_action( 'wp_ajax_tsmlt_duplicate_scan_start', [ $this, 'duplicate_scan_start' ] );
 		add_action( 'wp_ajax_tsmlt_duplicate_scan_cancel', [ $this, 'duplicate_scan_cancel' ] );
 		add_action( 'wp_ajax_tsmlt_duplicate_scan_get_progress', [ $this, 'duplicate_scan_get_progress' ] );
@@ -488,6 +497,51 @@ class Ajax {
 		$this->send( DuplicateScanner::instance()->clear_scan() );
 	}
 
+	/**
+	 * Move one duplicate image to the trash (never a permanent delete).
+	 *
+	 * @return void
+	 */
+	public function duplicate_trash(): void {
+		$params = $this->verify_and_get_params();
+		$this->send( DuplicateTrash::instance()->trash( absint( $params['attachment_id'] ?? 0 ) ) );
+	}
+
+	/**
+	 * Turn MCP access off or on (MCP page).
+	 *
+	 * @return void
+	 */
+	public function mcp_save_access(): void {
+		$params = $this->verify_and_get_params();
+		if ( ! isset( $params['disabled'] ) || ! is_bool( $params['disabled'] ) ) {
+			wp_send_json_error( [ 'message' => esc_html__( 'Invalid setting.', 'media-library-tools' ) ], 400 );
+		}
+		if ( ! McpAccess::set_disabled( $params['disabled'] ) ) {
+			wp_send_json_error( [ 'message' => esc_html__( 'The setting could not be saved.', 'media-library-tools' ) ], 500 );
+		}
+		$this->send( McpConnection::instance()->settings() );
+	}
+
+	/**
+	 * Create an Application Password for an MCP client (MCP page), after
+	 * the user confirmed that one will be created.
+	 *
+	 * @return void
+	 */
+	public function mcp_create_credentials(): void {
+		$params = $this->verify_and_get_params();
+		nocache_headers();
+		if ( true !== ( $params['consent'] ?? null ) ) {
+			wp_send_json_error( [ 'message' => esc_html__( 'Confirm that an Application Password will be created.', 'media-library-tools' ) ], 400 );
+		}
+		$result = McpConnection::instance()->create_credentials( is_string( $params['client'] ?? null ) ? $params['client'] : '' );
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( [ 'message' => $result->get_error_message() ], 403 );
+		}
+		$this->send( $result );
+	}
+
 	/** @return void */
 	public function duplicate_scan_start(): void {
 		$this->verify_and_get_params();
@@ -511,21 +565,105 @@ class Ajax {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Legacy AJAX-driven batch handler.
+	 * Legacy synchronous scan endpoint, kept for external scripts that drive
+	 * a scan request by request: call it with `offset` 0, then with the
+	 * returned `processed` as the next `offset`, until `complete` is true.
 	 *
-	 * Kept for backwards compatibility while the cron-driven flow is the
-	 * primary path. New callers should use used_where_scan_start instead.
+	 * Each request runs the scan's next step itself, through the same scan
+	 * lifecycle as the Used Where page, cron and MCP (batch lock, offset
+	 * claim, transactions on InnoDB, the fallback save elsewhere):
+	 * - offset 0 starts a new scan (as Re-scan does: under the start lock,
+	 *   wiping earlier results) and runs its first batch now;
+	 * - another offset runs the batch at that offset when the running scan
+	 *   expects it; otherwise (cron or another client did it first) nothing
+	 *   runs and the real progress is returned, so `processed` stays the
+	 *   offset to send next;
+	 * - once every post is done, the completion cleanup runs in the same
+	 *   request, so `complete` means the scan really is complete.
+	 * `batch_size` (default 20) is limited to 1–100 posts.
+	 *
+	 * Response, as before: `{ processed, total, complete }`. A batch that
+	 * could not be saved, a scan that stopped (cancelled or failed), or an
+	 * offset other than 0 with no scan running is an error with a message,
+	 * never a success.
 	 *
 	 * @return void
 	 */
 	public function used_where_scan_batch(): void {
-		$params = $this->verify_and_get_params();
-		$offset = absint( $params['offset'] ?? 0 );
-		$batch  = absint( $params['batch_size'] ?? 20 );
-		$result = UsedWhereScanner::instance()->scan_batch( $offset, $batch );
-		// Update scan status in options.
-		update_option( 'tsmlt_used_where_scan_status', array_merge( $result, [ 'timestamp' => current_time( 'mysql' ) ] ) );
-		$this->send( $result );
+		$params  = $this->verify_and_get_params();
+		$offset  = absint( $params['offset'] ?? 0 );
+		$batch   = max( 1, min( UsedWhereScanner::LEGACY_MAX_BATCH, absint( $params['batch_size'] ?? 20 ) ) );
+		$scanner = UsedWhereScanner::instance();
+
+		if ( 0 === $offset ) {
+			$this->start_used_where_scan( false );
+		} else {
+			$state = (string) ( $scanner->get_scan_status()['state'] ?? 'idle' );
+			if ( 'complete' !== $state && ! in_array( $state, [ 'queued', 'running' ], true ) ) {
+				wp_send_json_error(
+					[
+						'state'   => $state,
+						'message' => esc_html__( 'No usage scan is running (it finished with an error, was cancelled or never started). Start a new scan with offset 0.', 'media-library-tools' ),
+					],
+					409
+				);
+			}
+		}
+
+		$outcome = $this->legacy_scan_step( $offset, $batch );
+		// Every post done: run the completion cleanup now, a few chunks at
+		// most (a client sends the returned offset again for the rest).
+		for ( $i = 0; $i < 5; $i++ ) {
+			$status = $scanner->get_scan_status();
+			$active = in_array( (string) ( $status['state'] ?? '' ), [ 'queued', 'running' ], true );
+			$done   = (int) ( $status['scanned'] ?? 0 ) >= (int) ( $status['total'] ?? 0 );
+			if ( ! $active || ! $done || ! in_array( $outcome, [ 'saved', 'cleanup' ], true ) ) {
+				break;
+			}
+			$outcome = $this->legacy_scan_step( (int) ( $status['scanned'] ?? 0 ), $batch );
+		}
+		$status = $scanner->get_scan_status();
+
+		if ( 'failed' === $outcome || 'error' === $outcome ) {
+			wp_send_json_error(
+				[
+					'state'   => (string) ( $status['state'] ?? '' ),
+					'message' => 'error' === $outcome
+						? esc_html__( 'The scan stopped with an error. Start a new scan with offset 0.', 'media-library-tools' )
+						: esc_html__( 'The scan batch could not be saved. Nothing was counted; send the same offset again.', 'media-library-tools' ),
+				],
+				500
+			);
+		}
+
+		$this->send(
+			[
+				'processed' => (int) ( $status['scanned'] ?? 0 ),
+				'total'     => (int) ( $status['total'] ?? 0 ),
+				'complete'  => ! empty( $status['complete'] ),
+			]
+		);
+	}
+
+	/**
+	 * Run one legacy step, waiting up to a few seconds while another worker
+	 * holds the batch lock (a cron batch of the same scan finishing).
+	 *
+	 * @param int $offset Offset.
+	 * @param int $batch  Batch size.
+	 *
+	 * @return string UsedWhereScanner step outcome.
+	 */
+	private function legacy_scan_step( int $offset, int $batch ): string {
+		$scanner = UsedWhereScanner::instance();
+		for ( $attempt = 0; $attempt < 20; $attempt++ ) {
+			$outcome = $scanner->run_legacy_step( $offset, $batch );
+			if ( 'busy' !== $outcome ) {
+				return $outcome;
+			}
+			usleep( 250000 );
+		}
+		return 'busy';
 	}
 
 	/**
@@ -539,15 +677,48 @@ class Ajax {
 	 */
 	public function used_where_scan_start(): void {
 		$this->verify_and_get_params();
+		$this->send( $this->start_used_where_scan() );
+	}
 
-		$status = UsedWhereScanner::instance()->start_scheduled_scan();
+	/**
+	 * Start a cron-driven full scan under the shared start lock, or end the
+	 * request with an error when it cannot start.
+	 *
+	 * @param bool $spawn Poke WP-Cron now (the legacy endpoint runs the first
+	 *                    batch itself, so it does not).
+	 *
+	 * @return array Status snapshot (UsedWhereScanner::get_scan_status()).
+	 */
+	private function start_used_where_scan( bool $spawn = true ): array {
+		// The start lock shared with the tsmlt/start-usage-scan ability: no
+		// records are wiped while another request is starting a scan.
+		$lock = ScanStartLock::instance()->acquire();
+		if ( false === $lock ) {
+			wp_send_json_error( [ 'message' => esc_html__( 'The scan could not be started. Please try again.', 'media-library-tools' ) ], 500 );
+		}
+		if ( null === $lock ) {
+			wp_send_json_error( [ 'message' => esc_html__( 'Another scan is being started right now. Please wait a moment and try again.', 'media-library-tools' ) ], 409 );
+		}
 
-		// Spawn WP-Cron immediately so the first tick fires now instead of
-		// waiting for the next incoming request. Non-blocking — we don't
-		// care about the response, only that wp-cron.php is poked.
-		spawn_cron();
+		try {
+			$status = UsedWhereScanner::instance()->start_scheduled_scan();
 
-		$this->send( $status );
+			// Spawn WP-Cron immediately so the first tick fires now instead of
+			// waiting for the next incoming request. Non-blocking — we don't
+			// care about the response, only that wp-cron.php is poked.
+			if ( $spawn && ! is_wp_error( $status ) ) {
+				spawn_cron();
+			}
+		} finally {
+			ScanStartLock::instance()->release( $lock );
+		}
+
+		// Not started (the database cannot run scans safely): say why.
+		if ( is_wp_error( $status ) ) {
+			wp_send_json_error( [ 'message' => esc_html( $status->get_error_message() ) ], 500 );
+		}
+
+		return $status;
 	}
 
 	/**
@@ -584,59 +755,29 @@ class Ajax {
 		$paged  = absint( $params['offset'] ?? 0 );
 		$page   = $paged > 0 ? ( $paged / $limit ) + 1 : 1;
 		$filter = sanitize_text_field( $params['filter'] ?? 'used' );
+		$filter = in_array( $filter, UsageClassifier::TABS, true ) ? $filter : 'used';
 		$search = sanitize_text_field( $params['search'] ?? '' );
 
-		$scan_status = get_option( 'tsmlt_used_where_scan_status', [] );
-
-		$args = [
-			'post_type'      => 'attachment',
-			'post_status'    => 'inherit',
-			'posts_per_page' => $limit,
-			'paged'          => $page,
+		// Used: any recorded usage. Unused: no usage recorded and a verified,
+		// complete scan that covered the attachment. Unknown: the rest.
+		$context = UsageClassifier::context();
+		$extra   = [
+			'counts' => UsageClassifier::counts( $search, $context ),
+			'scan'   => UsageClassifier::scan_summary( $context ),
 		];
 
-		if ( $search ) {
-			$args['s'] = $search;
-		}
-
-		if ( 'unused' === $filter ) {
-			// Unused tab requires a full scan to know which attachments have no usages.
-			if ( empty( $scan_status['processed'] ) ) {
-				$this->send( [
+		$args = UsageClassifier::query_args( $filter, $search, $context );
+		if ( null === $args ) {
+			$this->send(
+				[
 					'usages' => [],
 					'total'  => 0,
-				] );
-				return;
-			}
-
-			// Attachments uploaded before the scan that have no recorded usages.
-			$args['meta_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-				[
-					'key'     => UsedWhereScanner::META_KEY,
-					'compare' => 'NOT EXISTS',
-				],
-			];
-
-			// Only include attachments that existed when the scan was run.
-			if ( ! empty( $scan_status['timestamp'] ) ) {
-				$args['date_query'] = [
-					[
-						'before'    => $scan_status['timestamp'],
-						'inclusive' => true,
-						'column'    => 'post_date',
-					],
-				];
-			}
-		} else {
-			// Used tab: show any attachment with usage meta — works even without full scan
-			// (e.g. usage detected on post save or frontend visit).
-			$args['meta_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-				[
-					'key'     => UsedWhereScanner::META_KEY,
-					'compare' => 'EXISTS',
-				],
-			];
+				] + $extra
+			);
+			return;
 		}
+		$args['posts_per_page'] = $limit;
+		$args['paged']          = $page;
 
 		$query = new \WP_Query( $args );
 
@@ -654,8 +795,8 @@ class Ajax {
 				$skipped++;
 				continue;
 			}
-			// Unused tab: skip if attachment actually has recorded usages.
-			if ( 'unused' === $filter && $stats['total_usage'] > 0 ) {
+			// Unused / Unknown tabs: skip if attachment actually has recorded usages.
+			if ( 'used' !== $filter && $stats['total_usage'] > 0 ) {
 				$skipped++;
 				continue;
 			}
@@ -703,22 +844,29 @@ class Ajax {
 				}
 			}
 
-			$usages[] = [
-				'attachment_id' => $post->ID,
-				'title'         => $post->post_title,
-				'url'           => wp_get_attachment_url( $post->ID ),
-				'mime_type'     => $post->post_mime_type,
-				'usage_count'   => count( $count_keys ),
-				'usage_by_type' => $stats['by_type'],
-				'used_in_posts' => count( $distinct_post_ids ),
-				'posts'         => $stats['by_post'],
+			$item = [
+				'attachment_id'  => $post->ID,
+				'title'          => $post->post_title,
+				'url'            => wp_get_attachment_url( $post->ID ),
+				'mime_type'      => $post->post_mime_type,
+				'usage_count'    => count( $count_keys ),
+				'usage_by_type'  => $stats['by_type'],
+				'used_in_posts'  => count( $distinct_post_ids ),
+				'posts'          => $stats['by_post'],
+				'classification' => $filter,
 			];
+			if ( 'unknown' === $filter ) {
+				$item['unknown'] = UsageClassifier::diagnose( $post, $context );
+			}
+			$usages[] = $item;
 		}
 
-		$this->send( [
-			'usages' => $usages,
-			'total'  => $query->found_posts - $skipped,
-		] );
+		$this->send(
+			[
+				'usages' => $usages,
+				'total'  => $query->found_posts - $skipped,
+			] + $extra
+		);
 	}
 
 	/** @return void */
@@ -752,7 +900,14 @@ class Ajax {
 		$this->send( [ 'deleted' => $deleted ] );
 	}
 
-	/** @return void */
+	/**
+	 * Move attachments to the WordPress trash (Used Where page). Refused,
+	 * with nothing changed, while trash is off (WordPress would delete
+	 * instead); otherwise each ID goes through AdminTrash, which skips
+	 * anything that is not an attachment the user may delete.
+	 *
+	 * @return void
+	 */
 	public function used_where_trash(): void {
 		$params = $this->verify_and_get_params();
 		$ids    = isset( $params['ids'] ) && is_array( $params['ids'] ) ? array_map( 'absint', $params['ids'] ) : [];
@@ -760,10 +915,13 @@ class Ajax {
 		if ( empty( $ids ) ) {
 			wp_send_json_error( [ 'message' => esc_html__( 'No IDs provided.', 'media-library-tools' ) ], 400 );
 		}
+		if ( ! AdminTrash::enabled() ) {
+			wp_send_json_error( [ 'message' => esc_html( AdminTrash::disabled_message() ) ], 409 );
+		}
 
 		$trashed = [];
 		foreach ( $ids as $attachment_id ) {
-			if ( $attachment_id > 0 && wp_trash_post( $attachment_id ) ) {
+			if ( $attachment_id > 0 && AdminTrash::trash( $attachment_id ) ) {
 				$trashed[] = $attachment_id;
 			}
 		}
@@ -869,7 +1027,9 @@ class Ajax {
 	/** @return void */
 	public function regenerate_start(): void {
 		$this->verify_and_get_params();
-		$this->send( RegenerateThumbnails::instance()->start() );
+		$started = RegenerateThumbnails::instance()->start();
+		// A running job is never restarted; the page re-attaches to it.
+		$this->send( is_wp_error( $started ) ? RegenerateThumbnails::instance()->get_progress() : $started );
 	}
 
 	/** @return void */

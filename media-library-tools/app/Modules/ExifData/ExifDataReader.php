@@ -39,9 +39,55 @@ class ExifDataReader {
 	private static $exif_cache = [];
 
 	/**
+	 * Privacy-relevant EXIF categories privacy_categories() detects.
+	 *
+	 * @var string[]
+	 */
+	const PRIVACY_CATEGORIES = [ 'gps', 'camera', 'date_taken', 'author', 'copyright' ];
+
+	/**
 	 * Construct
 	 */
 	private function __construct() {}
+
+	/**
+	 * Privacy-relevant categories present in raw EXIF data (as
+	 * exif_read_data() returns it with sections): gps (latitude or
+	 * longitude), camera (make or model), date_taken (original, digitized
+	 * or modified date), author (Artist or XPAuthor), copyright. Presence
+	 * only: no value is returned.
+	 *
+	 * @param array $exif Raw EXIF data, by section.
+	 *
+	 * @return string[] Categories, in PRIVACY_CATEGORIES order.
+	 */
+	public static function privacy_categories( array $exif ): array {
+		$found = [
+			'gps'        => self::has_value( $exif, 'GPS', 'GPSLatitude' ) || self::has_value( $exif, 'GPS', 'GPSLongitude' ),
+			'camera'     => self::has_value( $exif, 'IFD0', 'Make' ) || self::has_value( $exif, 'IFD0', 'Model' ),
+			'date_taken' => self::has_value( $exif, 'EXIF', 'DateTimeOriginal' ) || self::has_value( $exif, 'EXIF', 'DateTimeDigitized' ) || self::has_value( $exif, 'IFD0', 'DateTime' ),
+			'author'     => self::has_value( $exif, 'IFD0', 'Artist' ) || self::has_value( $exif, 'IFD0', 'XPAuthor' ),
+			'copyright'  => self::has_value( $exif, 'IFD0', 'Copyright' ) || self::has_value( $exif, 'COMPUTED', 'Copyright' ),
+		];
+		return array_keys( array_filter( $found ) );
+	}
+
+	/**
+	 * Whether an EXIF section holds a non-empty value under a tag.
+	 *
+	 * @param array  $exif    Raw EXIF data, by section.
+	 * @param string $section Section (IFD0, EXIF, GPS, COMPUTED).
+	 * @param string $tag     Tag.
+	 *
+	 * @return bool
+	 */
+	private static function has_value( array $exif, string $section, string $tag ): bool {
+		$value = $exif[ $section ][ $tag ] ?? null;
+		if ( is_array( $value ) ) {
+			return [] !== array_filter( $value, 'strlen' );
+		}
+		return is_scalar( $value ) && '' !== trim( str_replace( "\0", '', (string) $value ) );
+	}
 
 	/**
 	 * Clear the static EXIF cache (used when scan is reset).
@@ -66,6 +112,13 @@ class ExifDataReader {
 		}
 
 		$mime = get_post_mime_type( $attachment_id );
+
+		// The stored MIME type can differ from the attached file (WordPress keeps
+		// `image/heic` for HEIC uploads it converts to JPEG): when it is not
+		// supported, go by the attached file's actual type.
+		if ( ! in_array( $mime, $this->supported_mimes, true ) ) {
+			$mime = $this->attached_file_mime( $attachment_id );
+		}
 
 		// Check if MIME type is supported.
 		if ( ! in_array( $mime, $this->supported_mimes, true ) ) {
@@ -123,6 +176,22 @@ class ExifDataReader {
 		];
 		self::$exif_cache[ $attachment_id ] = $result;
 		return $result;
+	}
+
+	/**
+	 * Actual image type of the attached file, from its content.
+	 *
+	 * @param int $attachment_id The attachment ID.
+	 *
+	 * @return string MIME type, or '' when the file is missing or not an image.
+	 */
+	private function attached_file_mime( int $attachment_id ): string {
+		$file = get_attached_file( $attachment_id );
+		if ( ! $file || ! file_exists( $file ) ) {
+			return '';
+		}
+
+		return (string) wp_get_image_mime( $file );
 	}
 
 	/**
@@ -310,7 +379,8 @@ class ExifDataReader {
 
 		if ( $float_val > 0 ) {
 			$fraction = 1 / $float_val;
-			return '1/' . number_format( (float) $fraction, 0 );
+			// No thousands separator: "1/4000", not "1/4,000".
+			return '1/' . number_format( (float) $fraction, 0, '.', '' );
 		}
 
 		return (string) $value;
@@ -941,7 +1011,9 @@ class ExifDataReader {
 						$im = @imagecreatefrompng( $file_path );
 						if ( $im ) {
 							$other['alpha_channel'] = imageistruecolor( $im ) ? 'Yes' : 'No';
-							imagedestroy( $im );
+							if ( PHP_VERSION_ID < 80000 ) {
+								imagedestroy( $im ); // phpcs:ignore Generic.PHP.DeprecatedFunctions.Deprecated -- Required on PHP 7.4; skipped on 8.0+ where it is a no-op.
+							}
 						}
 					}
 				}
@@ -1053,6 +1125,11 @@ class ExifDataReader {
 	/**
 	 * Get editable EXIF fields for an attachment in a flat structure.
 	 *
+	 * For a JPEG (by stored MIME type or by the attached file) the values come
+	 * from the file, overlaid with the fields saved by the EXIF editor;
+	 * `writes_file` is true. Other formats report the saved fields only, with
+	 * `writes_file` false: their files are never edited.
+	 *
 	 * @param int $attachment_id The attachment ID.
 	 *
 	 * @return array Editable EXIF fields.
@@ -1061,26 +1138,19 @@ class ExifDataReader {
 		$mime     = get_post_mime_type( $attachment_id );
 		$is_jpeg  = in_array( $mime, [ 'image/jpeg', 'image/jpg' ], true );
 
+		// The stored MIME type can differ from the attached file: WordPress
+		// converts HEIC uploads to JPEG but keeps `image/heic`. Read the file's
+		// EXIF whenever the attached file itself is a JPEG.
+		if ( ! $is_jpeg ) {
+			$is_jpeg = 'image/jpeg' === $this->attached_file_mime( $attachment_id );
+		}
+
 		// For non-JPEG images, return fields stored in post meta (if any).
 		if ( ! $is_jpeg ) {
 			$meta = get_post_meta( $attachment_id, '_tsmlt_exif_meta', true );
 			$meta = is_array( $meta ) ? $meta : [];
-			return array_merge(
-				[
-					'supported'          => true,
-					'make'               => '',
-					'model'              => '',
-					'date_time_original' => '',
-					'iso'                => null,
-					'aperture'           => null,
-					'shutter_speed'      => null,
-					'gps_lat'            => null,
-					'gps_lng'            => null,
-					'copyright'          => '',
-					'artist'             => '',
-				],
-				$meta
-			);
+			$base = $this->editable_defaults();
+			return array_merge( $base, array_intersect_key( $meta, $base ), [ 'writes_file' => false ] );
 		}
 
 		$file_path = get_attached_file( $attachment_id );
@@ -1101,31 +1171,33 @@ class ExifDataReader {
 		$raw = @exif_read_data( $file_path, null, true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 
 		// Build base fields from file EXIF (may be empty if file has no EXIF sections).
-		$base = [
-			'supported'          => true,
-			'make'               => '',
-			'model'              => '',
-			'date_time_original' => '',
-			'iso'                => null,
-			'aperture'           => null,
-			'shutter_speed'      => null,
-			'gps_lat'            => null,
-			'gps_lng'            => null,
-			'copyright'          => '',
-			'artist'             => '',
-		];
+		$base = $this->editable_defaults();
 
 		if ( is_array( $raw ) && ! empty( $raw ) ) {
-			$base['make']                = $this->find_exif_field( $raw, 'Make', '' );
-			$base['model']               = $this->find_exif_field( $raw, 'Model', '' );
-			$base['date_time_original']  = $this->find_exif_field( $raw, 'DateTimeOriginal', '' ) ?: $this->find_exif_field( $raw, 'DateTime', '' );
-			$base['iso']                 = $this->parse_iso( $this->find_exif_field( $raw, 'ISOSpeedRatings' ) );
-			$base['aperture']            = $this->parse_aperture( $this->find_exif_field( $raw, 'FNumber' ) );
-			$base['shutter_speed']       = $this->parse_shutter_speed( $this->find_exif_field( $raw, 'ExposureTime' ) );
-			$base['gps_lat']             = $this->parse_gps_decimal( $raw, 'GPSLatitude', 'GPSLatitudeRef', 'S' );
-			$base['gps_lng']             = $this->parse_gps_decimal( $raw, 'GPSLongitude', 'GPSLongitudeRef', 'W' );
-			$base['copyright']           = $this->find_exif_field( $raw, 'Copyright', '' );
-			$base['artist']              = $this->find_exif_field( $raw, 'Artist', '' );
+			$base['make']                  = $this->find_exif_field( $raw, 'Make', '' );
+			$base['model']                 = $this->find_exif_field( $raw, 'Model', '' );
+			$base['lens_make']             = $this->exif_text( $raw, 'EXIF', 'LensMake', 0xA433 );
+			$base['lens_model']            = $this->exif_text( $raw, 'EXIF', 'LensModel', 0xA434 );
+			$base['software']              = $this->exif_text( $raw, 'IFD0', 'Software', 0x0131 );
+			$base['date_time_original']    = $this->find_exif_field( $raw, 'DateTimeOriginal', '' ) ?: $this->find_exif_field( $raw, 'DateTime', '' );
+			$base['offset_time_original']  = $this->exif_text( $raw, 'EXIF', 'OffsetTimeOriginal', 0x9011 );
+			$base['date_time_digitized']   = $this->exif_text( $raw, 'EXIF', 'DateTimeDigitized', 0x9004 );
+			$base['offset_time_digitized'] = $this->exif_text( $raw, 'EXIF', 'OffsetTimeDigitized', 0x9012 );
+			$base['iso']                   = $this->parse_iso( $this->find_exif_field( $raw, 'ISOSpeedRatings' ) );
+			$base['aperture']              = $this->parse_aperture( $this->find_exif_field( $raw, 'FNumber' ) );
+			$base['shutter_speed']         = $this->parse_shutter_speed( $this->find_exif_field( $raw, 'ExposureTime' ) );
+			$base['focal_length']          = $this->parse_positive_decimal( $raw['EXIF']['FocalLength'] ?? null );
+			$base['exposure_program']      = $this->parse_code( $raw['EXIF']['ExposureProgram'] ?? null );
+			$base['exposure_mode']         = $this->parse_code( $raw['EXIF']['ExposureMode'] ?? null );
+			$base['metering_mode']         = $this->parse_code( $raw['EXIF']['MeteringMode'] ?? null );
+			$base['white_balance']         = $this->parse_code( $raw['EXIF']['WhiteBalance'] ?? null );
+			$base['flash']                 = $this->parse_code( $raw['EXIF']['Flash'] ?? null );
+			$base['gps_lat']               = $this->parse_gps_decimal( $raw, 'GPSLatitude', 'GPSLatitudeRef', 'S' );
+			$base['gps_lng']               = $this->parse_gps_decimal( $raw, 'GPSLongitude', 'GPSLongitudeRef', 'W' );
+			$base['gps_altitude']          = $this->parse_gps_altitude( $raw );
+			$base['copyright']             = $this->find_exif_field( $raw, 'Copyright', '' );
+			$base['artist']                = $this->find_exif_field( $raw, 'Artist', '' );
+			$base['image_description']     = $this->exif_text( $raw, 'IFD0', 'ImageDescription', 0x010E );
 		}
 
 		// Overlay saved meta — user-edited values always take precedence over file-based values.
@@ -1134,7 +1206,110 @@ class ExifDataReader {
 			$base = array_merge( $base, array_intersect_key( $meta, $base ) );
 		}
 
+		$base['writes_file'] = true;
+
 		return $base;
+	}
+
+	/**
+	 * Editable fields with no value.
+	 *
+	 * @return array
+	 */
+	private function editable_defaults(): array {
+		return [
+			'supported'             => true,
+			'make'                  => '',
+			'model'                 => '',
+			'lens_make'             => '',
+			'lens_model'            => '',
+			'software'              => '',
+			'date_time_original'    => '',
+			'offset_time_original'  => '',
+			'date_time_digitized'   => '',
+			'offset_time_digitized' => '',
+			'iso'                   => null,
+			'aperture'              => null,
+			'shutter_speed'         => null,
+			'focal_length'          => null,
+			'exposure_program'      => null,
+			'exposure_mode'         => null,
+			'metering_mode'         => null,
+			'white_balance'         => null,
+			'flash'                 => null,
+			'gps_lat'               => null,
+			'gps_lng'               => null,
+			'gps_altitude'          => null,
+			'copyright'             => '',
+			'artist'                => '',
+			'image_description'     => '',
+		];
+	}
+
+	/**
+	 * A text tag of one section, also found under the name PHP gives tags it
+	 * does not know ("UndefinedTag:0xA433" for LensMake on PHP 8.5).
+	 *
+	 * @param array  $raw     Raw EXIF data.
+	 * @param string $section Section.
+	 * @param string $name    Tag name.
+	 * @param int    $id      Tag ID.
+	 *
+	 * @return string Trimmed text, or '' when absent.
+	 */
+	private function exif_text( array $raw, string $section, string $name, int $id ): string {
+		$value = $raw[ $section ][ $name ] ?? $raw[ $section ][ sprintf( 'UndefinedTag:0x%04X', $id ) ] ?? null;
+		return is_string( $value ) ? trim( $value ) : '';
+	}
+
+	/**
+	 * Parse a coded SHORT value (Flash, MeteringMode, …); 0 is a valid code.
+	 *
+	 * @param mixed $value Raw value.
+	 *
+	 * @return int|null
+	 */
+	private function parse_code( $value ): ?int {
+		if ( is_array( $value ) ) {
+			$value = reset( $value );
+		}
+		return is_int( $value ) || ( is_string( $value ) && ctype_digit( $value ) ) ? (int) $value : null;
+	}
+
+	/**
+	 * Parse a positive rational (e.g. FocalLength "42/10") to two decimals.
+	 *
+	 * @param mixed $value Raw value.
+	 *
+	 * @return float|null
+	 */
+	private function parse_positive_decimal( $value ): ?float {
+		if ( null === $value || is_array( $value ) ) {
+			return null;
+		}
+		$float = $this->rational_to_float( $value );
+		return $float > 0 ? round( $float, 2 ) : null;
+	}
+
+	/**
+	 * Parse GPS altitude in metres, negative below sea level.
+	 *
+	 * @param array $raw Raw EXIF data.
+	 *
+	 * @return float|null
+	 */
+	private function parse_gps_altitude( array $raw ): ?float {
+		$value = $raw['GPS']['GPSAltitude'] ?? null;
+		if ( null === $value || is_array( $value ) || ! preg_match( '#^\d+(/[1-9]\d*)?$#', (string) $value ) ) {
+			return null;
+		}
+		// GPSAltitudeRef is a BYTE: PHP returns it as an integer or a one-byte string.
+		$ref = $raw['GPS']['GPSAltitudeRef'] ?? 0;
+		if ( is_string( $ref ) ) {
+			$ref = ctype_digit( $ref ) ? (int) $ref : ( '' === $ref ? 0 : ord( $ref ) );
+		}
+		$altitude = round( $this->rational_to_float( $value ), 2 );
+		return 1 === (int) $ref && $altitude > 0 ? -$altitude : $altitude;
 	}
 
 	/**

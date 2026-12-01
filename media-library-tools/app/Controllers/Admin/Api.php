@@ -6,9 +6,12 @@ namespace TinySolutions\mlt\Controllers\Admin;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit( 'This script cannot be accessed directly.' );
 }
+use TinySolutions\mlt\Controllers\AI\CredentialHooks;
+use TinySolutions\mlt\Controllers\AI\Credentials;
 use TinySolutions\mlt\Helpers\Fns;
 use TinySolutions\mlt\Helpers\ExifFilter;
 use TinySolutions\mlt\Modules\Rename\RenameModule;
+use TinySolutions\mlt\Modules\Trash\AdminTrash;
 use TinySolutions\mlt\Modules\ImageSize\ImageSizeModule;
 use TinySolutions\mlt\Modules\Compress\CompressionSettings;
 use TinySolutions\mlt\Modules\Compress\Conversion\ConversionSettings;
@@ -126,15 +129,20 @@ class Api {
 
 		$tsmlt_media['delete_data_on_uninstall'] = ! empty( $parameters['delete_data_on_uninstall'] ) ? 1 : 0;
 
+		// EXIF processing on upload (free). `auto_remove_gps_on_upload` is Pro-only
+		// and deliberately not written here.
+		foreach ( [ 'auto_process_exif', 'auto_fill_metadata_from_exif', 'auto_set_date_from_exif' ] as $exif_key ) {
+			$tsmlt_media[ $exif_key ] = ! empty( $parameters[ $exif_key ] ) ? 1 : 0;
+		}
+
 		$tsmlt_media['ai_provider']      = in_array( $parameters['ai_provider'] ?? '', [ 'chatgpt', 'gemini', 'claude' ], true ) ? $parameters['ai_provider'] : 'gemini';
 		$ai_max                          = max( 1, (int) apply_filters( 'tsmlt_ai_max_suggestion_count', 1 ) );
 		$tsmlt_media['ai_send_image']    = $ai_max > 1 && ! empty( $parameters['ai_send_image'] );
 		$tsmlt_media['ai_suggestion_count'] = min( $ai_max, max( 1, (int) ( $parameters['ai_suggestion_count'] ?? 1 ) ) );
-		$tsmlt_media['ai_chatgpt_key']   = sanitize_text_field( $parameters['ai_chatgpt_key']   ?? '' );
+		// API keys are not settings: they are saved encrypted by save_api_keys()
+		// below, after this write, and never written into tsmlt_settings here.
 		$tsmlt_media['ai_chatgpt_model'] = sanitize_text_field( $parameters['ai_chatgpt_model'] ?? '' );
-		$tsmlt_media['ai_gemini_key']    = sanitize_text_field( $parameters['ai_gemini_key']    ?? '' );
 		$tsmlt_media['ai_gemini_model']  = sanitize_text_field( $parameters['ai_gemini_model']  ?? '' );
-		$tsmlt_media['ai_claude_key']    = sanitize_text_field( $parameters['ai_claude_key']    ?? '' );
 		$tsmlt_media['ai_claude_model']  = sanitize_text_field( $parameters['ai_claude_model']  ?? '' );
 
 		// Empty ai_language means "site default" and is resolved from the locale at generation time.
@@ -157,6 +165,32 @@ class Api {
 
 		update_option( 'tsmlt_settings', $tsmlt_media );
 
+		$failed = $this->save_api_keys( $parameters );
+		if ( ! empty( $failed ) && ! Credentials::is_available() ) {
+			return [
+				'updated' => false,
+				'message' => esc_html(
+					sprintf(
+						/* translators: %s: provider names, e.g. "Gemini". */
+						__( 'Settings saved, but the %s API key was not saved: this server cannot encrypt API keys (the PHP sodium extension and WordPress\'s sodium_compat library are both unavailable). Your existing keys were not changed. Please ask your host to enable the PHP sodium extension.', 'media-library-tools' ),
+						implode( ', ', $failed )
+					)
+				),
+			];
+		}
+		if ( ! empty( $failed ) ) {
+			return [
+				'updated' => false,
+				'message' => esc_html(
+					sprintf(
+						/* translators: %s: provider names, e.g. "Gemini". */
+						__( 'Settings saved, but the %s API key could not be saved securely. Please try again.', 'media-library-tools' ),
+						implode( ', ', $failed )
+					)
+				),
+			];
+		}
+
 		return [
 			'updated' => true,
 			'message' => esc_html__( 'Settings saved.', 'media-library-tools' ),
@@ -164,10 +198,53 @@ class Api {
 	}
 
 	/**
+	 * Apply API key changes from the settings form.
+	 *
+	 * A non-empty key replaces the saved one; `ai_<provider>_key_remove`
+	 * deletes it. Anything else leaves the saved key untouched, so the form
+	 * never needs to know a saved key.
+	 *
+	 * @param array $parameters Request parameters.
+	 *
+	 * @return string[] Labels of providers whose change failed.
+	 */
+	private function save_api_keys( array $parameters ): array {
+		$failed = [];
+
+		foreach ( array_keys( Credentials::PROVIDERS ) as $provider ) {
+			$new_key = trim( sanitize_text_field( (string) ( $parameters[ 'ai_' . $provider . '_key' ] ?? '' ) ) );
+
+			if ( '' !== $new_key ) {
+				$saved = Credentials::set( $provider, $new_key );
+			} elseif ( ! empty( $parameters[ 'ai_' . $provider . '_key_remove' ] ) ) {
+				$saved = Credentials::remove( $provider );
+			} else {
+				continue;
+			}
+
+			if ( ! $saved ) {
+				$failed[] = CredentialHooks::provider_label( $provider );
+			}
+		}
+
+		return $failed;
+	}
+
+	/**
 	 * @return false|string
 	 */
 	public function get_options() {
-		return wp_json_encode( Fns::get_options() );
+		$options = Fns::get_options();
+
+		// Key fields are always empty so the form never holds a saved key, and
+		// any key typed before saving is cleared from the browser's state.
+		foreach ( array_keys( Credentials::PROVIDERS ) as $provider ) {
+			$options[ 'ai_' . $provider . '_key' ]        = '';
+			$options[ 'ai_' . $provider . '_key_remove' ] = false;
+		}
+		$options['ai_key_status'] = Credentials::statuses();
+
+		return wp_json_encode( $options );
 	}
 
 	/**
@@ -190,6 +267,37 @@ class Api {
 			}
 		}
 		return wp_json_encode( $terms_array );
+	}
+
+	/**
+	 * Assign media groups (tsmlt_category terms) to one attachment.
+	 *
+	 * Shared by the media table's bulk edit and the tsmlt/set-media-groups
+	 * ability. Callers validate the term IDs and the attachment first.
+	 *
+	 * - 'add'     : append to the groups the item already has.
+	 * - 'replace' : overwrite every existing group with the given ones (an
+	 *               empty list removes them all).
+	 * - 'remove'  : detach the given groups, leave the rest untouched.
+	 *
+	 * @param int    $attachment_id Attachment ID.
+	 * @param int[]  $term_ids      Group term IDs.
+	 * @param string $mode          'add', 'replace' or 'remove'.
+	 *
+	 * @return true|\WP_Error
+	 */
+	public function assign_groups( int $attachment_id, array $term_ids, string $mode ) {
+		$term_ids = array_values( array_filter( array_map( 'absint', $term_ids ) ) );
+
+		if ( 'remove' === $mode ) {
+			$result = empty( $term_ids ) ? true : wp_remove_object_terms( $attachment_id, $term_ids, Fns::CATEGORY );
+		} else {
+			// Append unless the caller explicitly asked to replace, so "add to
+			// group" never silently strips an item's other groups.
+			$result = wp_set_object_terms( $attachment_id, $term_ids, Fns::CATEGORY, 'add' === $mode );
+		}
+
+		return is_wp_error( $result ) ? $result : true;
 	}
 
 	/**
@@ -253,16 +361,21 @@ class Api {
 
 
 	/**
-	 * @param array $request_data
+	 * Build the WP_Query arguments for a media-table request.
 	 *
-	 * @return false|string
+	 * Extracted from get_media() so other callers can reuse the same filter and
+	 * ordering semantics. It only builds arguments: callers that are not the
+	 * admin media table must still constrain the parameters they pass in, since
+	 * `status` and `order` are forwarded as given.
+	 *
+	 * @param array $parameters Request parameters, as received by get_media().
+	 *
+	 * @return array
 	 */
-	public function get_media( array $request_data ) {
-
-		$parameters = $this->parse_params( $request_data );
-		$options    = get_option( 'tsmlt_settings' );
-		$limit      = absint( ! empty( $parameters['media_per_page'] ) ? $parameters['media_per_page'] : ( ! empty( $options['media_per_page'] ) ? $options['media_per_page'] : 20 ) );
-		$limit      = Fns::maximum_media_per_page() < $limit ? Fns::maximum_media_per_page() : $limit;
+	public function build_media_query_args( array $parameters ): array {
+		$options = get_option( 'tsmlt_settings' );
+		$limit   = absint( ! empty( $parameters['media_per_page'] ) ? $parameters['media_per_page'] : ( ! empty( $options['media_per_page'] ) ? $options['media_per_page'] : 20 ) );
+		$limit   = Fns::maximum_media_per_page() < $limit ? Fns::maximum_media_per_page() : $limit;
 
 		$orderby = 'menu_order';
 		$status  = 'inherit';
@@ -359,6 +472,21 @@ class Api {
 
 		// EXIF-based filters.
 		$args = ExifFilter::apply_filters( $args, $parameters );
+
+		return $args;
+	}
+
+	/**
+	 * @param array $request_data
+	 *
+	 * @return false|string
+	 */
+	public function get_media( array $request_data ) {
+
+		$parameters = $this->parse_params( $request_data );
+		$args       = $this->build_media_query_args( $parameters );
+		$limit      = $args['posts_per_page'];
+		$paged      = $args['paged'];
 
 		add_filter( 'posts_clauses', [ Fns::class, 'custom_orderby_post_excerpt_content' ], 10, 2 );
 		$_posts_query = new WP_Query( $args );
@@ -495,19 +623,53 @@ class Api {
 				$result['message'] = esc_html__( 'Updated. Be happy.', 'media-library-tools' );
 				break;
 			/**
-			 * Trash or Inherit
+			 * Move to Trash, through WordPress's own trash (refused while trash
+			 * is off, as WordPress would delete instead).
 			 */
 			case 'trash':
-			case 'inherit':
-				$status = sanitize_key( $parameters['type'] );
-				foreach ( $ids as $id ) {
-					Fns::DB()->update( 'posts', [ 'post_status' => $status ] )
-						->where( 'ID', '=', $id )
-						->andWhere( 'post_type', '=', 'attachment' )
-						->execute();
+				if ( ! AdminTrash::enabled() ) {
+					$result['message'] = esc_html( AdminTrash::disabled_message() );
+					break;
 				}
-				$result['updated'] = true;
-				$result['message'] = esc_html__( 'Done. Be happy.', 'media-library-tools' );
+				$done = 0;
+				foreach ( $ids as $id ) {
+					if ( AdminTrash::trash( $id ) ) {
+						++$done;
+					}
+				}
+				$result['updated'] = count( $ids ) === $done;
+				$result['message'] = $result['updated']
+					? esc_html__( 'Done. Be happy.', 'media-library-tools' )
+					: esc_html(
+						sprintf(
+							/* translators: 1: items moved, 2: items requested. */
+							__( 'Moved %1$d of %2$d items to the trash. The others were skipped: not media, already in the trash, or you may not delete them.', 'media-library-tools' ),
+							$done,
+							count( $ids )
+						)
+					);
+				break;
+			/**
+			 * Restore, through WordPress's own wp_untrash_post().
+			 */
+			case 'inherit':
+				$done = 0;
+				foreach ( $ids as $id ) {
+					if ( AdminTrash::restore( $id ) ) {
+						++$done;
+					}
+				}
+				$result['updated'] = count( $ids ) === $done;
+				$result['message'] = $result['updated']
+					? esc_html__( 'Done. Be happy.', 'media-library-tools' )
+					: esc_html(
+						sprintf(
+							/* translators: 1: items restored, 2: items requested. */
+							__( 'Restored %1$d of %2$d items. The others were skipped: not media, not in the trash, or you may not restore them.', 'media-library-tools' ),
+							$done,
+							count( $ids )
+						)
+					);
 				break;
 			/**
 			 * Delete attachments
@@ -576,13 +738,7 @@ class Api {
 						$group_mode = 'add';
 					}
 					foreach ( $ids as $id ) {
-						if ( 'remove' === $group_mode ) {
-							wp_remove_object_terms( $id, $categories, Fns::CATEGORY );
-						} else {
-							// Append unless the user explicitly asked to replace, so a bulk
-							// "add to group" never silently strips an item's other groups.
-							wp_set_object_terms( $id, $categories, Fns::CATEGORY, 'add' === $group_mode );
-						}
+						$this->assign_groups( (int) $id, $categories, $group_mode );
 					}
 					$updated = true;
 				}
@@ -597,21 +753,22 @@ class Api {
 			 */
 			case 'bulk_edit_exif':
 			case 'bulk_remove_exif':
-				// Delegate to Pro plugin if available.
-				if ( function_exists( 'tsmltpro' ) ) {
+				// Delegate only to a licensed Pro: an installed but unlicensed
+				// Pro must not receive the request.
+				if ( tsmlt()->has_pro() ) {
 					$result = apply_filters( 'tsmlt_bulk_exif_action', $result, $parameters['type'], $ids, $parameters );
 				} else {
-					$result['message'] = esc_html__( 'This feature requires the Pro plugin.', 'media-library-tools' );
+					$result['message'] = Fns::pro_required_message();
 				}
 				break;
 			/**
 			 * EXIF to Caption (Pro feature, delegated to Pro module)
 			 */
 			case 'exif_to_caption':
-				if ( function_exists( 'tsmltpro' ) ) {
+				if ( tsmlt()->has_pro() ) {
 					$result = apply_filters( 'tsmlt_exif_to_caption', $result, $ids );
 				} else {
-					$result['message'] = esc_html__( 'This feature requires the Pro plugin.', 'media-library-tools' );
+					$result['message'] = Fns::pro_required_message();
 				}
 				break;
 			default:

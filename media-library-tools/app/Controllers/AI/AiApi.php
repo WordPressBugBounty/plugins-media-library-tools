@@ -34,6 +34,143 @@ class AiApi {
 	];
 
 	/**
+	 * OpenAI models that are shut down or scheduled to be, keyed by model ID.
+	 * Values are [ shutdown date (Y-m-d), recommended replacement ], taken from
+	 * https://developers.openai.com/api/docs/deprecations.
+	 *
+	 * @var array<string, array{0: string, 1: string}>
+	 */
+	private const RETIRED_OPENAI_MODELS = [
+		'gpt-4o-search-preview'      => [ '2026-07-23', 'gpt-5.6-terra' ],
+		'gpt-4o-mini-search-preview' => [ '2026-07-23', 'gpt-5.6-terra' ],
+		'gpt-3.5-turbo'              => [ '2026-10-23', 'gpt-5.6-terra' ],
+		'gpt-4'                      => [ '2026-10-23', 'gpt-5.6-sol' ],
+		'gpt-4-turbo'                => [ '2026-10-23', 'gpt-5.6-sol' ],
+		'gpt-4.1-nano'               => [ '2026-10-23', 'gpt-5.6-luna' ],
+		'o1'                         => [ '2026-10-23', 'gpt-5.6-sol' ],
+		'o1-mini'                    => [ '2025-10-27', 'gpt-5.6-terra' ],
+		'o3-mini'                    => [ '2026-10-23', 'gpt-5.6-sol' ],
+		'o4-mini'                    => [ '2026-10-23', 'gpt-5.6-terra' ],
+		'o3'                         => [ '2026-12-11', 'gpt-5.6-sol' ],
+		'gpt-5'                      => [ '2026-12-11', 'gpt-5.6-sol' ],
+		'gpt-5-mini'                 => [ '2026-12-11', 'gpt-5.6-terra' ],
+		'gpt-5-nano'                 => [ '2026-12-11', 'gpt-5.6-luna' ],
+		'gpt-5.1'                    => [ '2027-04-01', 'gpt-6-sol' ],
+	];
+
+	/**
+	 * Lowest reasoning effort each OpenAI reasoning model accepts. Metadata
+	 * generation needs no deliberation, and every token spent reasoning counts
+	 * against max_completion_tokens and is billed as output. GPT-6 Astra and
+	 * GPT-6.1 Sol reject "none". An empty value marks a reasoning model whose
+	 * accepted efforts OpenAI does not document: no effort is sent (a wrong
+	 * value fails every request), but its reasoning still gets token headroom.
+	 * Models not listed (GPT-4o, GPT-4.1, or unknown IDs) are treated as
+	 * non-reasoning, which do not accept reasoning_effort.
+	 *
+	 * @var array<string, string>
+	 */
+	private const OPENAI_REASONING_EFFORT = [
+		'gpt-6-astra'   => 'low',
+		'gpt-6.1-sol'   => 'low',
+		'gpt-6-sol'     => 'none',
+		'gpt-6-luna'    => 'none',
+		'gpt-5.6-sol'   => 'none',
+		'gpt-5.6-terra' => 'none',
+		'gpt-5.6-luna'  => 'none',
+		'gpt-5.5'       => 'none',
+		// Legacy models still served until their shutdown dates.
+		'gpt-5.1'       => 'none',
+		'gpt-5'         => 'minimal',
+		'gpt-5-mini'    => '',
+		'gpt-5-nano'    => '',
+		'o1'            => '',
+		'o3'            => '',
+		'o3-mini'       => '',
+		'o4-mini'       => '',
+	];
+
+	/**
+	 * Model used when a provider has no model saved. Kept in sync with the
+	 * settings UI defaults (checked by tests).
+	 *
+	 * @var array<string, string>
+	 */
+	public const DEFAULT_MODELS = [
+		'chatgpt' => 'gpt-6-luna',
+		'gemini'  => 'gemini-3.5-flash-lite',
+		'claude'  => 'claude-haiku-5-5',
+	];
+
+	/**
+	 * Claude models that are retired or scheduled to be, keyed by model ID.
+	 * Values are [ retirement date (Y-m-d), replacement ], from
+	 * https://platform.claude.com/docs/en/about-claude/model-deprecations.
+	 * The replacement is Anthropic's recommended one; CLAUDE_REQUEST_SETTINGS
+	 * keeps its thinking off so the request and token budget stay valid.
+	 *
+	 * @var array<string, array{0: string, 1: string}>
+	 */
+	private const RETIRED_CLAUDE_MODELS = [
+		'claude-sonnet-4-5'          => [ '2026-11-30', 'claude-sonnet-5-5' ],
+		'claude-sonnet-4-5-20250929' => [ '2026-11-30', 'claude-sonnet-5-5' ],
+	];
+
+	/**
+	 * Extra Messages API fields per Claude model. Claude 5.5 models think by
+	 * default and thinking tokens count against max_tokens, so thinking is
+	 * switched off with the setting each model accepts (Haiku 5.5: "disabled";
+	 * Sonnet 5.5: "between_tools", which with no tools means no thinking).
+	 * Opus 5.5 cannot turn thinking off, so it runs at low effort with extra
+	 * token headroom. Models not listed (Claude 4.x) do not think unless
+	 * asked and get no extra fields. Source:
+	 * https://platform.claude.com/docs/en/build-with-claude/thinking.
+	 *
+	 * @var array<string, array>
+	 */
+	private const CLAUDE_REQUEST_SETTINGS = [
+		'claude-haiku-5-5'  => [ 'thinking' => [ 'type' => 'disabled' ] ],
+		'claude-sonnet-5-5' => [ 'thinking' => [ 'type' => 'between_tools' ] ],
+		'claude-opus-5-5'   => [
+			'output_config' => [ 'effort' => 'low' ],
+			'extra_tokens'  => 6000,
+		],
+	];
+
+	/**
+	 * Deprecated Gemini models that Google already routes to a newer model,
+	 * as [ deprecation date (Y-m-d), replacement ]. Sending the replacement
+	 * directly avoids depending on that routing. Source:
+	 * https://ai.google.dev/gemini-api/docs/deprecations.
+	 *
+	 * @var array<string, array{0: string, 1: string}>
+	 */
+	private const ROUTED_GEMINI_MODELS = [
+		'gemini-3.5-flash' => [ '2026-10-08', 'gemini-3.6-flash' ],
+		'gemini-3.7-flash' => [ '2026-10-08', 'gemini-3.8-flash' ],
+	];
+
+	/**
+	 * Lowest thinking level for Gemini 3 models whose default thinks more.
+	 * Thinking tokens are billed as output. Gemini 2.5 models reject
+	 * thinkingLevel and Gemini 3.5 Flash-Lite already defaults to minimal, so
+	 * neither is listed. Source: https://ai.google.dev/gemini-api/docs/thinking.
+	 *
+	 * @var array<string, string>
+	 */
+	private const GEMINI_THINKING_LEVEL = [
+		'gemini-3.6-flash' => 'MINIMAL',
+		'gemini-3.8-flash' => 'LOW',
+	];
+
+	/**
+	 * Gemini finish reasons that still yield a complete, usable reply.
+	 *
+	 * @var string[]
+	 */
+	private const GEMINI_COMPLETE_FINISH_REASONS = [ 'STOP', 'FINISH_REASON_UNSPECIFIED' ];
+
+	/**
 	 * Language names keyed by WordPress locale prefix, used to turn the site
 	 * locale into wording the model reliably understands.
 	 *
@@ -159,7 +296,7 @@ class AiApi {
 
 		// Existing attachment metadata.
 		$current_title   = $attachment_post ? $attachment_post->post_title : '';
-		$current_alt     = get_post_meta( $attachment_id, '_wp_attachment_alt', true );
+		$current_alt     = get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
 		$current_caption = $attachment_post ? $attachment_post->post_excerpt : '';
 
 		// Parent post context.
@@ -219,6 +356,13 @@ class AiApi {
 
 		if ( ! $attachment_id || ! array_key_exists( $field_type, self::PROMPTS ) ) {
 			throw new \Exception( esc_html__( 'Invalid parameters.', 'media-library-tools' ) );
+		}
+
+		// Before anything about the item is read or handed to the image hook or
+		// a provider: a library attachment the current user may edit.
+		self::assert_library_attachment( $attachment_id );
+		if ( ! current_user_can( 'edit_post', $attachment_id ) ) {
+			throw new \Exception( esc_html__( 'You are not allowed to edit this media item.', 'media-library-tools' ) );
 		}
 
 		// Reset per-request state: this class is a singleton, so a value left over
@@ -320,6 +464,76 @@ class AiApi {
 	}
 
 	/**
+	 * Refuse anything that is not an attachment in the media library: missing
+	 * and deleted IDs, other post types, and attachments that are trashed or
+	 * otherwise not `inherit`.
+	 *
+	 * @param int $attachment_id Attachment post ID.
+	 *
+	 * @return void
+	 * @throws \Exception When the ID is not a library attachment.
+	 */
+	private static function assert_library_attachment( int $attachment_id ): void {
+		$post = get_post( $attachment_id );
+
+		if ( ! $post || 'attachment' !== $post->post_type || 'inherit' !== $post->post_status ) {
+			throw new \Exception( esc_html__( 'Media item not found.', 'media-library-tools' ) );
+		}
+	}
+
+	/**
+	 * Read a provider's API key from encrypted storage.
+	 *
+	 * An unreadable saved key stops generation here: nothing is sent to the
+	 * provider, and the error says how to recover.
+	 *
+	 * @param string $provider Provider key (chatgpt, gemini, claude).
+	 *
+	 * @return string API key, or '' when none is configured.
+	 * @throws \Exception When a saved key cannot be decrypted.
+	 */
+	private static function provider_key( string $provider ): string {
+		$resolved = Credentials::resolve( $provider );
+
+		if ( '' === $resolved['key'] && Credentials::STATUS_UNREADABLE === $resolved['status'] ) {
+			throw new \Exception(
+				esc_html(
+					sprintf(
+						/* translators: %s: provider name, e.g. "Gemini". */
+						__( 'Your saved %s API key can\'t be read, usually because this site\'s WordPress security keys changed. Re-enter it in Media Library Tools → Settings → AI.', 'media-library-tools' ),
+						CredentialHooks::provider_label( $provider )
+					)
+				)
+			);
+		}
+
+		return $resolved['key'];
+	}
+
+	/**
+	 * Swap a saved model for its replacement once the provider has retired it.
+	 *
+	 * The swap happens from the start of the retirement date in UTC, never
+	 * earlier, so a model that still works (and its pricing) is left alone.
+	 * Providers publish dates without a time of day; switching at 00:00 UTC
+	 * means a request may move a few hours early, but never fails late.
+	 *
+	 * @param string                                     $model   Saved model ID.
+	 * @param array<string, array{0: string, 1: string}> $retired Model ID => [ date, replacement ].
+	 *
+	 * @return string Model ID to send.
+	 */
+	private static function resolve_retired_model( string $model, array $retired ): string {
+		if ( ! isset( $retired[ $model ] ) ) {
+			return $model;
+		}
+
+		list( $retirement_date, $replacement ) = $retired[ $model ];
+
+		return gmdate( 'Y-m-d' ) >= $retirement_date ? $replacement : $model;
+	}
+
+	/**
 	 * Send a prompt to the configured provider and return the raw text reply.
 	 *
 	 * @param string $provider Provider key (gemini, claude, chatgpt).
@@ -332,8 +546,9 @@ class AiApi {
 	private function dispatch_to_provider( string $provider, string $prompt, array $settings ): string {
 		switch ( $provider ) {
 			case 'gemini':
-				$key   = sanitize_text_field( $settings['ai_gemini_key'] ?? '' );
-				$model = sanitize_text_field( $settings['ai_gemini_model'] ?? '' ) ?: 'gemini-2.5-flash';
+				$key   = self::provider_key( 'gemini' );
+				$model = sanitize_text_field( $settings['ai_gemini_model'] ?? '' ) ?: self::DEFAULT_MODELS['gemini'];
+				$model = self::resolve_retired_model( $model, self::ROUTED_GEMINI_MODELS );
 				// Retired Gemini models return HTTP 404 on the generateContent endpoint;
 				// transparently map saved settings to a currently supported equivalent.
 				$retired_gemini_models = [
@@ -350,14 +565,16 @@ class AiApi {
 				return $this->call_gemini( $key, $prompt, $model );
 
 			case 'claude':
-				$key   = sanitize_text_field( $settings['ai_claude_key'] ?? '' );
-				$model = sanitize_text_field( $settings['ai_claude_model'] ?? '' ) ?: 'claude-haiku-4-5-20251001';
+				$key   = self::provider_key( 'claude' );
+				$model = sanitize_text_field( $settings['ai_claude_model'] ?? '' ) ?: self::DEFAULT_MODELS['claude'];
+				$model = self::resolve_retired_model( $model, self::RETIRED_CLAUDE_MODELS );
 				return $this->call_claude( $key, $prompt, $model );
 
 			case 'chatgpt':
 			default:
-				$key   = sanitize_text_field( $settings['ai_chatgpt_key'] ?? '' );
-				$model = sanitize_text_field( $settings['ai_chatgpt_model'] ?? '' ) ?: 'gpt-4o-mini';
+				$key   = self::provider_key( 'chatgpt' );
+				$model = sanitize_text_field( $settings['ai_chatgpt_model'] ?? '' ) ?: self::DEFAULT_MODELS['chatgpt'];
+				$model = self::resolve_retired_model( $model, self::RETIRED_OPENAI_MODELS );
 				return $this->call_openai( $key, $prompt, $model );
 		}
 	}
@@ -392,6 +609,11 @@ class AiApi {
 		if ( ! $attachment_id || empty( $fields ) ) {
 			throw new \Exception( esc_html__( 'Invalid parameters.', 'media-library-tools' ) );
 		}
+
+		// Checked for every item when its batch runs, before anything about it
+		// is read or sent. Bulk runs in the background without a user, so edit
+		// permission stays with the job that queued the item.
+		self::assert_library_attachment( $attachment_id );
 
 		// Bulk generation never carries a one-off instruction; reset so a value
 		// left by an earlier single-image call cannot leak into the job.
@@ -541,18 +763,37 @@ class AiApi {
 		$content   = (array) apply_filters( 'tsmlt_ai_openai_image_content', [], $this->image_base64, $this->image_mime );
 		$content[] = [ 'type' => 'text', 'text' => $prompt ];
 
-		$body = wp_json_encode(
-			[
-				'model'      => $model,
-				'messages'   => [
-					[
-						'role'    => 'user',
-						'content' => $content,
-					],
+		$request = [
+			'model'                 => $model,
+			'messages'              => [
+				[
+					'role'    => 'user',
+					'content' => $content,
 				],
-				'max_tokens' => 200,
-			]
-		);
+			],
+			// max_tokens is deprecated and rejected by reasoning models;
+			// max_completion_tokens is accepted by every chat model. It is a
+			// ceiling, not a charge: only generated tokens are billed. 2,000
+			// covers Pro's ten suggestions of a 2-4 sentence description, or a
+			// five-field bulk JSON object, including non-Latin scripts.
+			'max_completion_tokens' => 2000,
+		];
+
+		// Snapshot IDs (e.g. gpt-5.5-2026-04-23) share their alias's settings.
+		$base_model = preg_replace( '/-\d{4}-\d{2}-\d{2}$/', '', $model );
+		if ( isset( self::OPENAI_REASONING_EFFORT[ $base_model ] ) ) {
+			$effort = self::OPENAI_REASONING_EFFORT[ $base_model ];
+			if ( '' !== $effort ) {
+				$request['reasoning_effort'] = $effort;
+			}
+			if ( 'none' !== $effort ) {
+				// Reasoning tokens share max_completion_tokens with the answer;
+				// leave room so reasoning cannot crowd out the visible reply.
+				$request['max_completion_tokens'] += 6000;
+			}
+		}
+
+		$body = wp_json_encode( $request );
 
 		$response = wp_remote_post(
 			'https://api.openai.com/v1/chat/completions',
@@ -578,10 +819,28 @@ class AiApi {
 			throw new \Exception( esc_html( sprintf( 'OpenAI HTTP %d: %s', $code, $err_msg ?: 'unknown error' ) ) );
 		}
 
-		$data = json_decode( wp_remote_retrieve_body( $response ), true );
-		$text = trim( $data['choices'][0]['message']['content'] ?? '' );
+		$data    = json_decode( wp_remote_retrieve_body( $response ), true );
+		$choice  = $data['choices'][0] ?? [];
+		$refusal = trim( (string) ( $choice['message']['refusal'] ?? '' ) );
+		$text    = trim( (string) ( $choice['message']['content'] ?? '' ) );
+		$finish  = $choice['finish_reason'] ?? '';
 
-		if ( empty( $text ) ) {
+		if ( '' !== $refusal ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped via esc_html().
+			throw new \Exception( esc_html( sprintf( 'OpenAI declined the request: %s', $refusal ) ) );
+		}
+
+		if ( 'content_filter' === $finish ) {
+			throw new \Exception( esc_html__( 'OpenAI withheld the response because of its content filter.', 'media-library-tools' ) );
+		}
+
+		// A reply cut off at the token limit is incomplete: the last suggestion
+		// or the bulk JSON would be truncated, so fail rather than save it.
+		if ( 'length' === $finish ) {
+			throw new \Exception( esc_html__( 'OpenAI stopped before finishing the response (token limit reached). Try fewer suggestions or a different model.', 'media-library-tools' ) );
+		}
+
+		if ( '' === $text ) {
 			throw new \Exception( esc_html__( 'Empty response from OpenAI.', 'media-library-tools' ) );
 		}
 
@@ -607,23 +866,37 @@ class AiApi {
 		$parts   = (array) apply_filters( 'tsmlt_ai_gemini_image_parts', [], $this->image_base64, $this->image_mime );
 		$parts[] = [ 'text' => $prompt ];
 
-		$body = wp_json_encode(
-			[
-				'contents' => [
-					[
-						'parts' => $parts,
-					],
+		$request = [
+			'contents' => [
+				[
+					'parts' => $parts,
 				],
-			]
-		);
+			],
+		];
 
-		$url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $model ) . ':generateContent?key=' . rawurlencode( $key );
+		if ( isset( self::GEMINI_THINKING_LEVEL[ $model ] ) ) {
+			$request['generationConfig'] = [
+				'thinkingConfig' => [ 'thinkingLevel' => self::GEMINI_THINKING_LEVEL[ $model ] ],
+			];
+		}
+
+		$body = wp_json_encode( $request );
+
+		// No maxOutputTokens: Gemini then allows the model's full output limit
+		// (65,536 on current models), which also covers thinking tokens, so a
+		// metadata reply is never cut short by a cap set here.
+		$url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $model ) . ':generateContent';
 
 		$response = wp_remote_post(
 			$url,
 			[
 				'timeout' => 30,
-				'headers' => [ 'Content-Type' => 'application/json' ],
+				// The key goes in a header, not the query string, so it never
+				// appears in a URL that proxies or HTTP-logging plugins record.
+				'headers' => [
+					'x-goog-api-key' => $key,
+					'Content-Type'   => 'application/json',
+				],
 				'body'    => $body,
 			]
 		);
@@ -641,13 +914,57 @@ class AiApi {
 		}
 
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
-		$text = trim( $data['candidates'][0]['content']['parts'][0]['text'] ?? '' );
 
-		if ( empty( $text ) ) {
+		// A blocked prompt returns no candidates, only promptFeedback.
+		$block_reason = (string) ( $data['promptFeedback']['blockReason'] ?? '' );
+		if ( '' !== $block_reason ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped via esc_html().
+			throw new \Exception( esc_html( sprintf( 'Gemini blocked the request (%s).', $block_reason ) ) );
+		}
+
+		$candidate = $data['candidates'][0] ?? [];
+		$finish    = (string) ( $candidate['finishReason'] ?? '' );
+
+		// MAX_TOKENS means a truncated reply; SAFETY, RECITATION and the other
+		// reasons mean content was withheld. Neither may be saved as a result.
+		if ( '' !== $finish && ! in_array( $finish, self::GEMINI_COMPLETE_FINISH_REASONS, true ) ) {
+			$message = 'MAX_TOKENS' === $finish
+				? __( 'Gemini stopped before finishing the response (token limit reached). Try fewer suggestions or a different model.', 'media-library-tools' )
+				/* translators: %s: Gemini finish reason code, e.g. SAFETY. */
+				: sprintf( __( 'Gemini did not complete the response (%s).', 'media-library-tools' ), $finish );
+			throw new \Exception( esc_html( $message ) );
+		}
+
+		$text = self::join_gemini_text( (array) ( $candidate['content']['parts'] ?? [] ) );
+
+		if ( '' === $text ) {
 			throw new \Exception( esc_html__( 'Empty response from Gemini.', 'media-library-tools' ) );
 		}
 
 		return $text;
+	}
+
+	/**
+	 * Join the answer text from a Gemini candidate's parts.
+	 *
+	 * A reply can span several text parts, and thinking models may add thought
+	 * parts (flagged `thought: true`) or signature-only parts; only answer text
+	 * is kept.
+	 *
+	 * @param array $parts Candidate content parts.
+	 *
+	 * @return string Trimmed answer text.
+	 */
+	private static function join_gemini_text( array $parts ): string {
+		$text = '';
+		foreach ( $parts as $part ) {
+			if ( ! is_array( $part ) || ! empty( $part['thought'] ) || ! isset( $part['text'] ) ) {
+				continue;
+			}
+			$text .= (string) $part['text'];
+		}
+
+		return trim( $text );
 	}
 
 	/**
@@ -669,18 +986,29 @@ class AiApi {
 		$content   = (array) apply_filters( 'tsmlt_ai_claude_image_content', [], $this->image_base64, $this->image_mime );
 		$content[] = [ 'type' => 'text', 'text' => $prompt ];
 
-		$body = wp_json_encode(
-			[
-				'model'      => $model,
-				'max_tokens' => 200,
-				'messages'   => [
-					[
-						'role'    => 'user',
-						'content' => $content,
-					],
+		$request = [
+			'model'      => $model,
+			// A ceiling, not a charge: only generated tokens are billed. 2,000
+			// covers Pro's ten suggestions of a 2-4 sentence description, or a
+			// five-field bulk JSON object, including non-Latin scripts.
+			'max_tokens' => 2000,
+			'messages'   => [
+				[
+					'role'    => 'user',
+					'content' => $content,
 				],
-			]
-		);
+			],
+		];
+
+		$extra = self::CLAUDE_REQUEST_SETTINGS[ $model ] ?? [];
+		if ( isset( $extra['extra_tokens'] ) ) {
+			// Thinking that cannot be disabled shares max_tokens with the answer.
+			$request['max_tokens'] += (int) $extra['extra_tokens'];
+			unset( $extra['extra_tokens'] );
+		}
+		$request = array_merge( $request, $extra );
+
+		$body = wp_json_encode( $request );
 
 		$response = wp_remote_post(
 			'https://api.anthropic.com/v1/messages',
@@ -707,10 +1035,30 @@ class AiApi {
 			throw new \Exception( esc_html( sprintf( 'Claude HTTP %d: %s', $code, $err_msg ?: 'unknown error' ) ) );
 		}
 
-		$data = json_decode( wp_remote_retrieve_body( $response ), true );
-		$text = trim( $data['content'][0]['text'] ?? '' );
+		$data        = json_decode( wp_remote_retrieve_body( $response ), true );
+		$stop_reason = (string) ( $data['stop_reason'] ?? '' );
 
-		if ( empty( $text ) ) {
+		if ( 'refusal' === $stop_reason ) {
+			throw new \Exception( esc_html__( 'Claude declined the request.', 'media-library-tools' ) );
+		}
+
+		// A reply cut off at max_tokens is incomplete: the last suggestion or the
+		// bulk JSON would be truncated, so fail rather than save it.
+		if ( 'max_tokens' === $stop_reason ) {
+			throw new \Exception( esc_html__( 'Claude stopped before finishing the response (token limit reached). Try fewer suggestions or a different model.', 'media-library-tools' ) );
+		}
+
+		// Content is a list of typed blocks; only text blocks carry the answer,
+		// and a reply may be split across several of them.
+		$text = '';
+		foreach ( (array) ( $data['content'] ?? [] ) as $block ) {
+			if ( is_array( $block ) && 'text' === ( $block['type'] ?? '' ) ) {
+				$text .= (string) ( $block['text'] ?? '' );
+			}
+		}
+		$text = trim( $text );
+
+		if ( '' === $text ) {
 			throw new \Exception( esc_html__( 'Empty response from Claude.', 'media-library-tools' ) );
 		}
 

@@ -31,12 +31,39 @@ class SubMenu {
 	const MENU_CAPABILITY = 'upload_files';
 
 	/**
+	 * Link of the "Settings" sub-item: the "Media Tools Settings" page itself.
+	 */
+	const SETTINGS_LINK = 'upload.php?page=media-library-tools';
+
+	/**
 	 * Autoload method
 	 *
 	 * @return void
 	 */
 	private function __construct() {
 		add_action( 'admin_menu', [ $this, 'register_sub_menu' ] );
+		// The old MCP Docs page now lives on the MCP Connection page.
+		add_action( 'admin_page_access_denied', [ McpPage::instance(), 'redirect_legacy_docs' ] );
+		add_action( 'admin_head', [ $this, 'menu_styles' ] );
+	}
+
+	/**
+	 * Draw the "↳" marker on the plugin's sub-items (MCP Docs, Get license,
+	 * and Pro's items).
+	 *
+	 * The admin menu appears on every admin screen, but admin-settings.css is
+	 * only loaded on the plugin's own pages, so the rule is printed here for
+	 * all of them.
+	 *
+	 * @return void
+	 */
+	public function menu_styles() {
+		?>
+		<style id="tsmlt-admin-menu">
+			#adminmenu .tsmlt-submenu span.dashicons-icons:before { content: "↳"; padding: 0 2px; font-size: 13px; }
+			#adminmenu .current .tsmlt-submenu { color: #1677ff !important; }
+		</style>
+		<?php
 	}
 
 	/**
@@ -58,6 +85,24 @@ class SubMenu {
 			self::MENU_CAPABILITY,
 			'media-library-tools',
 			[ $this, 'wp_media_page_callback' ]
+		);
+		// "Settings" sub-item: a plain link to the same page. The URL as the
+		// slug and no callback, so the page is not registered (or rendered) twice.
+		add_submenu_page(
+			self::MENU_PAGE_SLUG,
+			esc_html__( 'Settings', 'media-library-tools' ),
+			'<span class="tsmlt-submenu" style="color: #6BBE66;"> <span class="dashicons-icons" style="transform: rotateX(180deg) rotate(180deg);font-size: 18px;"></span> ' . esc_html__( 'Settings', 'media-library-tools' ) . '</span>',
+			self::MENU_CAPABILITY,
+			self::SETTINGS_LINK
+		);
+		// One MCP page: Connection and Documentation tabs (MCP Docs merged in).
+		add_submenu_page(
+			self::MENU_PAGE_SLUG,
+			esc_html__( 'MCP Connection', 'media-library-tools' ),
+			'<span class="tsmlt-submenu" style="color: #6BBE66;"> <span class="dashicons-icons" style="transform: rotateX(180deg) rotate(180deg);font-size: 18px;"></span> ' . esc_html__( 'MCP Connection', 'media-library-tools' ) . '</span>',
+			McpPage::CAPABILITY,
+			McpPage::PAGE_SLUG,
+			[ McpPage::instance(), 'render' ]
 		);
 		add_submenu_page(
 			self::MENU_PAGE_SLUG,

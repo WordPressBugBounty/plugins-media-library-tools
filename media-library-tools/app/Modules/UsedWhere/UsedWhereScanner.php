@@ -2,8 +2,10 @@
 /**
  * Used-Where module — tracks where images are used across the website.
  *
- * Stores usage data as attachment post meta (`_tsmlt_image_usages`) and sets
- * `post_parent` on each attachment for the "Attached Post" column.
+ * Stores usage data as attachment post meta (`_tsmlt_image_usages`). For the
+ * "Attached Post" column it sets `post_parent` only on attachments that have
+ * none, to a post that uses them; an existing parent is never changed or
+ * cleared, and site-wide usages never set one.
  *
  * @package TinySolutions\mlt
  */
@@ -52,9 +54,15 @@ class UsedWhereScanner {
 	 * for a support session without touching server config.
 	 *
 	 * Default: `false`. Flip to `true` only for diagnosis; leave off in
-	 * shipped releases.
+	 * shipped releases. Releases up to 2.5.0 shipped with it on and wrote a
+	 * fixed-name `used-where.log` (see delete_legacy_debug_log()).
 	 */
-	const DEBUG_LOG = true;
+	const DEBUG_LOG = false;
+
+	/**
+	 * File name the debug log used before it got an unguessable name.
+	 */
+	const LEGACY_DEBUG_LOG_FILE = 'used-where.log';
 
 	/**
 	 * Subdirectory inside the uploads dir where the debug log lives.
@@ -95,6 +103,36 @@ class UsedWhereScanner {
 	];
 
 	/**
+	 * WooCommerce post types scanned from their rows whether or not
+	 * WooCommerce is active (and so whether or not the types are registered
+	 * or, for variations, public).
+	 */
+	const WOOCOMMERCE_POST_TYPES = [ 'product', 'product_variation' ];
+
+	/**
+	 * Post statuses the scan covers.
+	 */
+	const SCAN_POST_STATUSES = [ 'publish', 'draft', 'pending', 'private', 'future' ];
+
+	/**
+	 * Version of the coverage record kept with each scan status. A scan status
+	 * without it was made before coverage was recorded and cannot be verified.
+	 */
+	const COVERAGE_VERSION = 1;
+
+	/**
+	 * Coverage gaps a scan can have.
+	 *
+	 * - woocommerce_inactive: product or variation rows exist but WooCommerce
+	 *   is not active (the `product` type is not registered). Their rows are
+	 *   still scanned, but product category images (term meta of an
+	 *   unregistered taxonomy) and rendered product pages cannot be checked.
+	 * - woocommerce_types_not_scanned: product or variation rows exist but the
+	 *   `tsmlt_used_where_scannable_post_types` filter removed the type.
+	 */
+	const COVERAGE_GAPS = [ 'woocommerce_inactive', 'woocommerce_types_not_scanned' ];
+
+	/**
 	 * Site-wide usage types — image is owned by the site itself, not by a
 	 * specific post. When ANY of these are recorded for an attachment, every
 	 * `permalink` / `rendered` hit on that attachment is by definition
@@ -118,6 +156,30 @@ class UsedWhereScanner {
 	 * @var array<int, array>
 	 */
 	private $usages_buffer = [];
+
+	/**
+	 * Whether a cron batch is processing: permalink fingerprints and the
+	 * option-scan cache are then kept here and saved with the batch's usage
+	 * records in its transaction (persist_batch()), not written while the
+	 * batch processes.
+	 *
+	 * @var bool
+	 */
+	private $defer_writes = false;
+
+	/**
+	 * Permalink fingerprints to save with the batch, by post ID.
+	 *
+	 * @var array<int, string>
+	 */
+	private $pending_fingerprints = [];
+
+	/**
+	 * Option-scan cache to save with the batch, or null.
+	 *
+	 * @var array|null
+	 */
+	private $pending_option_cache = null;
 
 	/**
 	 * Site-wide URL→attachment_id lookup map, built once per batch.
@@ -284,6 +346,15 @@ class UsedWhereScanner {
 	 *
 	 * @return string[] Post type slugs.
 	 */
+	public function scannable_post_types(): array {
+		return $this->get_scannable_post_types();
+	}
+
+	/**
+	 * Post types the scan covers (see scannable_post_types()).
+	 *
+	 * @return string[]
+	 */
 	private function get_scannable_post_types(): array {
 		// Only public post types hold user-authored, front-end-visible content
 		// that legitimately references uploads. Querying `public => true`
@@ -311,6 +382,15 @@ class UsedWhereScanner {
 			);
 		}
 
+		// WooCommerce products and variations hold featured and gallery
+		// images. Scan their rows even when WooCommerce is inactive (the types
+		// are then unregistered) and for variations, which are never public.
+		foreach ( self::WOOCOMMERCE_POST_TYPES as $woo_type ) {
+			if ( ! isset( $types[ $woo_type ] ) && self::count_posts_in_table( $woo_type ) > 0 ) {
+				$types[ $woo_type ] = $woo_type;
+			}
+		}
+
 		$types = array_values( $types );
 
 		/**
@@ -324,6 +404,89 @@ class UsedWhereScanner {
 		 */
 		$types = apply_filters( 'tsmlt_used_where_scannable_post_types', $types );
 		return array_values( array_unique( array_filter( (array) $types, 'is_string' ) ) );
+	}
+
+	/**
+	 * Rows of a post type in the posts table with a status the scan covers,
+	 * counted directly (wp_count_posts() returns nothing for an unregistered
+	 * type).
+	 *
+	 * @param string $post_type Post type.
+	 *
+	 * @return int
+	 */
+	private static function count_posts_in_table( string $post_type ): int {
+		$rows = Fns::DB()->select()
+			->count( '*', 'total' )
+			->from( 'posts' )
+			->where( 'post_type', '=', $post_type )
+			->andIn( 'post_status', ...self::SCAN_POST_STATUSES )
+			->get();
+		return (int) ( $rows[0]['total'] ?? 0 );
+	}
+
+	/**
+	 * Posts of a type the scan covers (registered types via wp_count_posts(),
+	 * as before; unregistered ones counted in the table).
+	 *
+	 * @param string $post_type Post type.
+	 *
+	 * @return int
+	 */
+	private function count_scannable_posts( string $post_type ): int {
+		if ( ! post_type_exists( $post_type ) ) {
+			return self::count_posts_in_table( $post_type );
+		}
+		$counts = wp_count_posts( $post_type );
+		$total  = 0;
+		foreach ( self::SCAN_POST_STATUSES as $status ) {
+			$total += (int) ( $counts->$status ?? 0 );
+		}
+		return $total;
+	}
+
+	/**
+	 * What a scan run now cannot verify (codes from COVERAGE_GAPS).
+	 *
+	 * @return string[]
+	 */
+	public function coverage_gaps(): array {
+		$with_rows = [];
+		foreach ( self::WOOCOMMERCE_POST_TYPES as $woo_type ) {
+			if ( self::count_posts_in_table( $woo_type ) > 0 ) {
+				$with_rows[] = $woo_type;
+			}
+		}
+		if ( ! $with_rows ) {
+			return [];
+		}
+
+		$gaps = [];
+		if ( ! post_type_exists( 'product' ) ) {
+			$gaps[] = 'woocommerce_inactive';
+		}
+		if ( array_diff( $with_rows, $this->get_scannable_post_types() ) ) {
+			$gaps[] = 'woocommerce_types_not_scanned';
+		}
+		return $gaps;
+	}
+
+	/**
+	 * Notice for coverage gaps, or '' when there are none.
+	 *
+	 * @param string[] $gaps Gap codes.
+	 *
+	 * @return string
+	 */
+	public static function coverage_message( array $gaps ): string {
+		$messages = [];
+		if ( in_array( 'woocommerce_inactive', $gaps, true ) ) {
+			$messages[] = __( 'Usage verification may be incomplete. WooCommerce is inactive, so some product and variation images may not be detected as used. These images must not be treated as unused or moved to Trash until their usage can be verified.', 'media-library-tools' );
+		}
+		if ( in_array( 'woocommerce_types_not_scanned', $gaps, true ) ) {
+			$messages[] = __( 'Usage verification may be incomplete. WooCommerce products or variations were left out of the scan (by the tsmlt_used_where_scannable_post_types filter), so their images may not be detected as used. Do not treat these images as unused or move them to Trash.', 'media-library-tools' );
+		}
+		return implode( ' ', $messages );
 	}
 
 	/**
@@ -456,6 +619,12 @@ class UsedWhereScanner {
 	 * Processes in batches to avoid timeouts. Stores results as post meta
 	 * on each attachment and sets post_parent.
 	 *
+	 * Not used by the plugin any more: it runs outside the cron scan's
+	 * lifecycle (no start lock, batch lock, transaction, ownership check or
+	 * completion cleanup). Start scans with start_scheduled_scan().
+	 *
+	 * @deprecated Kept for code that still calls it directly.
+	 *
 	 * @param int $offset Batch offset.
 	 * @param int $batch_size Number of posts per batch.
 	 *
@@ -477,13 +646,15 @@ class UsedWhereScanner {
 	 * tick handler. Does not touch the scan status option; the caller writes
 	 * status so the polling UI sees consistent state.
 	 *
-	 * @param int  $offset           Offset into the post list.
-	 * @param int  $batch_size       Max posts to process this tick.
-	 * @param bool $detect_sitewide  Whether to run sitewide detection (favicon, logo) — only the first batch.
+	 * @param int         $offset          Offset into the post list.
+	 * @param int         $batch_size      Max posts to process this tick.
+	 * @param bool        $detect_sitewide Whether to run sitewide detection (favicon, logo) — only the first batch.
+	 * @param string|null $scan_id         Scan this cron batch belongs to; when given, nothing is saved
+	 *                                     here (the caller saves the batch in its transaction).
 	 *
 	 * @return array{processed: int, total: int, complete: bool}
 	 */
-	public function process_batch( int $offset, int $batch_size, bool $detect_sitewide ): array {
+	public function process_batch( int $offset, int $batch_size, bool $detect_sitewide, ?string $scan_id = null ): array {
 		$post_types = $this->get_scannable_post_types();
 
 		// Compute totals up front so the progress denominator includes both
@@ -491,12 +662,7 @@ class UsedWhereScanner {
 		// scanned sequentially: posts first, then HPOS orders once posts run out.
 		$post_total = 0;
 		foreach ( $post_types as $pt ) {
-			$counts = wp_count_posts( $pt );
-			$post_total += (int) ( $counts->publish ?? 0 );
-			$post_total += (int) ( $counts->draft ?? 0 );
-			$post_total += (int) ( $counts->pending ?? 0 );
-			$post_total += (int) ( $counts->private ?? 0 );
-			$post_total += (int) ( $counts->future ?? 0 );
+			$post_total += $this->count_scannable_posts( $pt );
 		}
 		$hpos_total  = $this->get_hpos_order_total();
 		$total_count = $post_total + $hpos_total;
@@ -530,7 +696,7 @@ class UsedWhereScanner {
 				'post_type'      => $post_types,
 				'posts_per_page' => $batch_size,
 				'offset'         => $offset,
-				'post_status'    => [ 'publish', 'draft', 'pending', 'private', 'future' ],
+				'post_status'    => self::SCAN_POST_STATUSES,
 				'orderby'        => 'ID',
 				'order'          => 'ASC',
 			] );
@@ -584,8 +750,12 @@ class UsedWhereScanner {
 
 		// Flush buffer: save usages to post meta and set post_parent.
 		// On the first batch the start handler already wiped existing usage
-		// meta, so skip the per-attachment read-merge step entirely.
-		$this->flush_usages_buffer( 0 === $offset );
+		// meta, so skip the per-attachment read-merge step entirely. A cron
+		// batch (with a scan ID) saves nothing here: run_tick_batch() saves
+		// the buffer in the batch's transaction, only while it owns the scan.
+		if ( null === $scan_id ) {
+			$this->flush_usages_buffer( 0 === $offset );
+		}
 
 		// Free batch-scoped caches; they'll be rebuilt on the next batch.
 		$this->url_lookup_map = null;
@@ -763,7 +933,11 @@ class UsedWhereScanner {
 		// Stamp the fingerprint only after a successful extraction so a
 		// transient HTTP failure doesn't poison future scans.
 		if ( $fingerprint ) {
-			update_post_meta( $post->ID, '_tsmlt_permalink_fp', $fingerprint );
+			if ( $this->defer_writes ) {
+				$this->pending_fingerprints[ $post->ID ] = $fingerprint;
+			} else {
+				update_post_meta( $post->ID, '_tsmlt_permalink_fp', $fingerprint );
+			}
 		}
 	}
 
@@ -1547,54 +1721,189 @@ class UsedWhereScanner {
 		foreach ( $this->usages_buffer as $attachment_id => $entries ) {
 			$new_usages = array_values( $entries );
 
-			// Merge with any existing meta from previous batches. Skipped on
-			// the first batch because clear_all_usage_meta() just wiped the
-			// keyspace — the read would always come back empty.
-			if ( ! $is_first_batch ) {
-				$existing = get_post_meta( $attachment_id, self::META_KEY, true );
-				if ( ! empty( $existing ) && is_array( $existing ) ) {
-					// Deduplicate by key.
-					$existing_keys = [];
-					foreach ( $existing as $item ) {
-						$existing_keys[ $item['post_id'] . ':' . $item['usage_type'] ] = true;
-					}
-					foreach ( $new_usages as $item ) {
-						$k = $item['post_id'] . ':' . $item['usage_type'];
-						if ( ! isset( $existing_keys[ $k ] ) ) {
-							$existing[] = $item;
-						}
-					}
-					$new_usages = $existing;
-				}
-			}
-
-			update_post_meta( $attachment_id, self::META_KEY, $new_usages );
-
-			// Set post_parent if not already set. Prefer a 'featured' usage
-			// (the image is the post's thumbnail) over any other usage type,
-			// since featured-image attachment is the strongest signal of ownership.
-			$current_parent = (int) get_post_field( 'post_parent', $attachment_id );
-			if ( ! $current_parent ) {
-				$parent_post_id = 0;
-				foreach ( $new_usages as $usage ) {
-					if ( ( $usage['usage_type'] ?? '' ) === 'featured' && ! empty( $usage['post_id'] ) ) {
-						$parent_post_id = (int) $usage['post_id'];
+			// Merge with any existing meta from previous batches, written
+			// only over the value merged with (read again on a conflict).
+			// Skipped on the first batch because clear_all_usage_meta() just
+			// wiped the keyspace — the read would always come back empty.
+			if ( $is_first_batch ) {
+				update_post_meta( $attachment_id, self::META_KEY, $new_usages );
+			} else {
+				$merged = null;
+				for ( $attempt = 0; $attempt < 3 && null === $merged; $attempt++ ) {
+					$row = self::usage_row( $attachment_id );
+					if ( false === $row ) {
 						break;
 					}
+					$candidate = self::merge_usages( $row ? $row['usages'] : '', $new_usages );
+					if ( self::write_usage_row( $attachment_id, $row, $candidate ) ) {
+						$merged = $candidate;
+					}
 				}
-				if ( ! $parent_post_id && ! empty( $new_usages[0]['post_id'] ) ) {
-					$parent_post_id = (int) $new_usages[0]['post_id'];
+				if ( null === $merged ) {
+					continue;
 				}
+				$new_usages = $merged;
+			}
+
+			// Set post_parent only if the attachment has none, and only from a
+			// usage that owns it (never a rendered-page match or a site-wide
+			// usage).
+			if ( ! (int) get_post_field( 'post_parent', $attachment_id ) ) {
+				$parent_post_id = self::owning_parent_post_id( $new_usages );
 				if ( $parent_post_id ) {
-					wp_update_post( [
-						'ID'          => $attachment_id,
-						'post_parent' => $parent_post_id,
-					] );
+					$this->attach_if_unattached( $attachment_id, $parent_post_id );
 				}
 			}
 		}
 
 		$this->usages_buffer = [];
+	}
+
+	/**
+	 * An attachment's usage record as stored, read from the database (not the
+	 * cache), for a write made only over it (write_usage_row()).
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 *
+	 * @return array|null|false `meta_id`, `raw` (stored value) and `usages`;
+	 *                          null when there is none; false on a database
+	 *                          error.
+	 */
+	private static function usage_row( int $attachment_id ) {
+		try {
+			$row = BatchTransaction::instance()->get_meta_row( $attachment_id, self::META_KEY );
+		} catch ( \Throwable $e ) {
+			return false;
+		}
+		if ( null === $row ) {
+			return null;
+		}
+		$usages        = maybe_unserialize( $row['raw'] );
+		$row['usages'] = is_array( $usages ) ? $usages : [];
+		return $row;
+	}
+
+	/**
+	 * Write an attachment's usage record only over the record read
+	 * (usage_row()), so a write made by another request since — a scan
+	 * batch, its cleanup, a post save, a page view — is never overwritten.
+	 * An empty list deletes the record. Caches and meta hooks are handled at
+	 * once.
+	 *
+	 * @param int        $attachment_id Attachment ID.
+	 * @param array|null $row           Record read, or null when there was none.
+	 * @param array      $usages        New usages.
+	 *
+	 * @return bool Whether the record now holds them (false: it changed since
+	 *              the read, or the database failed; read it again).
+	 */
+	private static function write_usage_row( int $attachment_id, ?array $row, array $usages ): bool {
+		$transaction = BatchTransaction::instance();
+		try {
+			if ( null === $row ) {
+				return empty( $usages ) || false !== add_post_meta( $attachment_id, self::META_KEY, $usages, true );
+			}
+			if ( empty( $usages ) ) {
+				return $transaction->delete_meta_if( $row['meta_id'], $attachment_id, self::META_KEY, $row['raw'] );
+			}
+			return $transaction->replace_meta_if( $row['meta_id'], $attachment_id, self::META_KEY, $row['raw'], $usages );
+		} catch ( \Throwable $e ) {
+			return false;
+		}
+	}
+
+	/**
+	 * Save the usages buffer in the open batch transaction: usage records,
+	 * then the parent of each unattached attachment (the same rules as
+	 * flush_usages_buffer()). A merged record is written only over the value
+	 * it was merged with; a record another request changed meanwhile fails
+	 * the transaction as a conflict, to be read again.
+	 *
+	 * @param bool $is_first_batch Whether this is the first batch (no merge:
+	 *                             the start cleared all usage records).
+	 *
+	 * @return void
+	 *
+	 * @throws \RuntimeException On a database error or a conflict.
+	 */
+	private function persist_usages_buffer( bool $is_first_batch ): void {
+		$transaction = BatchTransaction::instance();
+		foreach ( $this->usages_buffer as $attachment_id => $entries ) {
+			$new_usages = array_values( $entries );
+			$row        = $is_first_batch ? null : $transaction->get_meta_row( $attachment_id, self::META_KEY );
+			if ( null === $row ) {
+				$transaction->put_meta( $attachment_id, self::META_KEY, $new_usages );
+			} else {
+				$new_usages = self::merge_usages( maybe_unserialize( $row['raw'] ), $new_usages );
+				if ( ! $transaction->replace_meta_if( $row['meta_id'], $attachment_id, self::META_KEY, $row['raw'], $new_usages ) ) {
+					BatchTransaction::conflict();
+				}
+			}
+
+			if ( ! (int) get_post_field( 'post_parent', $attachment_id ) ) {
+				$parent_post_id = self::owning_parent_post_id( $new_usages );
+				if ( $parent_post_id && self::can_be_parent( $parent_post_id ) ) {
+					$transaction->set_parent( $attachment_id, $parent_post_id );
+				}
+			}
+		}
+
+		$this->usages_buffer = [];
+	}
+
+	/**
+	 * Add new usages to an attachment's saved ones, skipping any already
+	 * saved (same post and usage type).
+	 *
+	 * @param mixed $existing   Saved usages.
+	 * @param array $new_usages New usages.
+	 *
+	 * @return array
+	 */
+	private static function merge_usages( $existing, array $new_usages ): array {
+		if ( empty( $existing ) || ! is_array( $existing ) ) {
+			return $new_usages;
+		}
+		// Deduplicate by key.
+		$existing_keys = [];
+		foreach ( $existing as $item ) {
+			$existing_keys[ $item['post_id'] . ':' . $item['usage_type'] ] = true;
+		}
+		foreach ( $new_usages as $item ) {
+			$k = $item['post_id'] . ':' . $item['usage_type'];
+			if ( ! isset( $existing_keys[ $k ] ) ) {
+				$existing[] = $item;
+			}
+		}
+		return $existing;
+	}
+
+	/**
+	 * The post an attachment's usages say owns it, for its parent: the first
+	 * post where it is the featured image, otherwise the first post with
+	 * another owning usage (OWNING_USAGE_TYPES). Rendered-page matches
+	 * (`permalink`, `rendered`) and site-wide usages (post 0) never count.
+	 *
+	 * @param array $usages Usage records.
+	 *
+	 * @return int Post ID, or 0 when no usage owns the attachment.
+	 */
+	private static function owning_parent_post_id( array $usages ): int {
+		$owner = 0;
+		foreach ( $usages as $usage ) {
+			$post_id = is_array( $usage ) ? absint( $usage['post_id'] ?? 0 ) : 0;
+			$type    = is_array( $usage ) ? (string) ( $usage['usage_type'] ?? '' ) : '';
+			if ( ! $post_id || ! in_array( $type, self::OWNING_USAGE_TYPES, true ) ) {
+				continue;
+			}
+			if ( 'featured' === $type ) {
+				return $post_id;
+			}
+			if ( ! $owner ) {
+				$owner = $post_id;
+			}
+		}
+		return $owner;
 	}
 
 	/**
@@ -1881,7 +2190,12 @@ class UsedWhereScanner {
 		$by_post = [];
 
 		foreach ( $usages as $usage ) {
-			$type    = $usage['usage_type'] ?? 'unknown';
+			// Skip malformed rows rather than fail on them.
+			if ( ! is_array( $usage ) ) {
+				--$result['total_usage'];
+				continue;
+			}
+			$type    = isset( $usage['usage_type'] ) && is_scalar( $usage['usage_type'] ) ? (string) $usage['usage_type'] : 'unknown';
 			$post_id = $usage['post_id'] ?? 0;
 			$by_type[ $type ] = ( $by_type[ $type ] ?? 0 ) + 1;
 
@@ -1940,6 +2254,10 @@ class UsedWhereScanner {
 	 * WordPress stores arrays via `update_post_meta()` as PHP serialized strings.
 	 * The post_id inside looks like: `s:7:"post_id";i:123;`
 	 *
+	 * Each record is written only over the value read, so a scan batch, its
+	 * cleanup or a page view writing it meanwhile is not overwritten (read
+	 * again, three attempts).
+	 *
 	 * @param int $post_id Post ID to remove.
 	 *
 	 * @return void
@@ -1951,31 +2269,37 @@ class UsedWhereScanner {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$affected_rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s",
+				"SELECT meta_id, post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s",
 				self::META_KEY,
 				'%' . $wpdb->esc_like( '"post_id";i:' . $post_id . ';' ) . '%'
 			),
 			ARRAY_A
 		);
 
-		foreach ( ( $affected_rows ?: [] ) as $row ) {
-			$att_id   = absint( $row['post_id'] );
-			$existing = maybe_unserialize( $row['meta_value'] );
-			if ( ! is_array( $existing ) ) {
-				continue;
-			}
+		foreach ( ( $affected_rows ?: [] ) as $found ) {
+			$att_id = absint( $found['post_id'] );
+			$usages = maybe_unserialize( $found['meta_value'] );
+			$row    = [
+				'meta_id' => (int) $found['meta_id'],
+				'raw'     => (string) $found['meta_value'],
+				'usages'  => is_array( $usages ) ? $usages : [],
+			];
 
-			$filtered = array_filter(
-				$existing,
-				fn( $item ) => (int) ( $item['post_id'] ?? 0 ) !== $post_id
-			);
-
-			if ( count( $filtered ) !== count( $existing ) ) {
-				if ( empty( $filtered ) ) {
-					delete_post_meta( $att_id, self::META_KEY );
-				} else {
-					update_post_meta( $att_id, self::META_KEY, array_values( $filtered ) );
+			for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+				if ( ! is_array( $row ) ) {
+					break;
 				}
+				$filtered = array_filter(
+					$row['usages'],
+					fn( $item ) => (int) ( $item['post_id'] ?? 0 ) !== $post_id
+				);
+				if ( count( $filtered ) === count( $row['usages'] ) ) {
+					break;
+				}
+				if ( self::write_usage_row( $att_id, $row, array_values( $filtered ) ) ) {
+					break;
+				}
+				$row = self::usage_row( $att_id );
 			}
 		}
 	}
@@ -1986,9 +2310,8 @@ class UsedWhereScanner {
 	const SCAN_TICK_HOOK = 'tsmlt_used_where_scan_tick';
 
 	/**
-	 * Transient key used to serialise concurrent tick handlers. WP-Cron can fire
-	 * the same scheduled event twice on simultaneous incoming requests; the
-	 * lock makes the second one bail.
+	 * Transient key of the batch lock used before ScanBatchLock (owner-only,
+	 * stored in its own options row) replaced it. No longer read or written.
 	 */
 	const SCAN_LOCK_KEY = 'tsmlt_used_where_scan_lock';
 
@@ -2006,6 +2329,20 @@ class UsedWhereScanner {
 	const SCAN_TICK_BATCH_DEEP = 5;
 
 	/**
+	 * Largest batch the legacy synchronous endpoint may ask for.
+	 *
+	 * @var int
+	 */
+	const LEGACY_MAX_BATCH = 100;
+
+	/**
+	 * Batch size set for one legacy step (run_legacy_step()); 0 otherwise.
+	 *
+	 * @var int
+	 */
+	private $batch_size_override = 0;
+
+	/**
 	 * Delay between ticks. Gives PHP-FPM workers breathing room between scan
 	 * batches so concurrent visitor requests don't queue behind back-to-back
 	 * loopback fetches. 30s spaces out the worker pressure enough that even
@@ -2013,6 +2350,30 @@ class UsedWhereScanner {
 	 * scan window.
 	 */
 	const SCAN_TICK_DELAY = 20;
+
+	/**
+	 * Completion cleanup stages, run in this order after the last posts are
+	 * processed while the scan stays running (status field `cleanup_stage`).
+	 *
+	 * @var string[]
+	 */
+	const CLEANUP_STAGES = [ 'reclassify', 'reconcile' ];
+
+	/**
+	 * Usage records read, and reconciled in one transaction, per cleanup
+	 * chunk. It bounds how long a chunk holds row locks.
+	 *
+	 * @var int
+	 */
+	const CLEANUP_CHUNK = 500;
+
+	/**
+	 * Seconds a tick spends on cleanup chunks before leaving the rest to the
+	 * next tick.
+	 *
+	 * @var int
+	 */
+	const CLEANUP_TICK_SECONDS = 10;
 
 	/**
 	 * Whether deep permalink-fetch scanning is enabled.
@@ -2039,6 +2400,9 @@ class UsedWhereScanner {
 	 * @return int
 	 */
 	private function tick_batch_size(): int {
+		if ( $this->batch_size_override > 0 ) {
+			return $this->batch_size_override;
+		}
 		return self::is_permalink_fetch_enabled() ? self::SCAN_TICK_BATCH_DEEP : self::SCAN_TICK_BATCH_FAST;
 	}
 
@@ -2061,16 +2425,17 @@ class UsedWhereScanner {
 
 		// Stall recovery. If the scan is meant to be active but no tick has
 		// run for a while (server restart, worker crash, cron not firing,
-		// loopback blocked), heal it: drop any stale lock and re-arm the
-		// chain with a fresh single event. Cheap because get_scan_status is
+		// loopback blocked), heal it: re-arm the chain with a fresh single
+		// event. Cheap because get_scan_status is
 		// called by the polling UI every few seconds — recovery happens
 		// automatically the next time the admin has the page open.
 		if ( in_array( $state, [ 'queued', 'running' ], true ) && ! empty( $status['last_tick_at'] ) ) {
 			$last_tick_ts = (int) strtotime( get_gmt_from_date( (string) $status['last_tick_at'] ) );
 			$stalled_secs = $last_tick_ts > 0 ? ( time() - $last_tick_ts ) : 0;
-			// 3 minutes without progress is well past any healthy tick.
+			// 3 minutes without progress is well past any healthy tick. The
+			// batch lock is left to its owner; a lock left by a dead worker is
+			// taken over by the next batch (ScanBatchLock::SECONDS).
 			if ( $stalled_secs > 180 ) {
-				delete_transient( self::SCAN_LOCK_KEY );
 				$next_offset = (int) ( $status['next_offset'] ?? 0 );
 				wp_schedule_single_event( time() + 1, self::SCAN_TICK_HOOK, [ $next_offset ] );
 				if ( function_exists( 'spawn_cron' ) ) {
@@ -2089,18 +2454,25 @@ class UsedWhereScanner {
 			? (bool) $status['notified']
 			: true;
 
+		$stored_gaps   = is_array( $status['coverage_gaps'] ?? null ) ? $status['coverage_gaps'] : [];
+		$coverage_gaps = array_values( array_intersect( self::COVERAGE_GAPS, array_merge( $stored_gaps, $this->coverage_gaps() ) ) );
+
 		return [
-			'state'        => $state,
-			'scanned'      => $processed,
-			'total'        => $total,
-			'complete'     => 'complete' === $state,
-			'resumable'    => in_array( $state, [ 'queued', 'running' ], true ) && $processed > 0,
-			'notified'     => $notified,
-			'last_update'  => (string) ( $status['timestamp'] ?? '' ),
-			'last_tick_at' => (string) ( $status['last_tick_at'] ?? '' ),
-			'started_at'   => (string) ( $status['started_at'] ?? '' ),
-			'last_error'   => (string) ( $status['last_error'] ?? '' ),
-			'next_offset'  => (int) ( $status['next_offset'] ?? 0 ),
+			'state'           => $state,
+			'scanned'         => $processed,
+			'total'           => $total,
+			'complete'        => 'complete' === $state,
+			'resumable'       => in_array( $state, [ 'queued', 'running' ], true ) && $processed > 0,
+			'notified'        => $notified,
+			'last_update'     => (string) ( $status['timestamp'] ?? '' ),
+			'last_tick_at'    => (string) ( $status['last_tick_at'] ?? '' ),
+			'started_at'      => (string) ( $status['started_at'] ?? '' ),
+			'last_error'      => (string) ( $status['last_error'] ?? '' ),
+			'next_offset'     => (int) ( $status['next_offset'] ?? 0 ),
+			// Gaps of the last scan plus those a scan would have now, for the
+			// Used Where page's warning (empty when there is nothing to say).
+			'coverage_gaps'   => $coverage_gaps,
+			'coverage_notice' => self::coverage_message( $coverage_gaps ),
 		];
 	}
 
@@ -2146,11 +2518,49 @@ class UsedWhereScanner {
 	 * scan completes or is cancelled. Safe to call when a scan is already
 	 * running — it will hard-restart from offset 0.
 	 *
+	 * Starts on any storage engine. Batches are saved in transactions when
+	 * the options, postmeta and posts tables are InnoDB, otherwise in the
+	 * fallback order (transactions_supported(), persist_batch_direct()).
+	 * Callers still accept a WP_Error, which it no longer returns.
+	 *
 	 * @return array Status snapshot for the response.
 	 */
-	public function start_scheduled_scan(): array {
+	public function start_scheduled_scan() {
 		// Cancel any in-flight scan so we don't race the old tick chain.
 		$this->cancel_scheduled_scan();
+
+		self::delete_legacy_debug_log();
+
+		// Mark the new scan as queued before any usage data is wiped, so a
+		// reader never sees the previous scan's "complete" next to records
+		// this scan is clearing. `scan_id` tells scan runs apart (two can
+		// start within the same second).
+		$now_mysql = current_time( 'mysql' );
+		$scan_id   = wp_generate_uuid4();
+		// What this run covers, recorded with its status (and reset on every
+		// start): readers must not treat "no usage" as unused when it has gaps.
+		$post_types    = $this->get_scannable_post_types();
+		$coverage_gaps = $this->coverage_gaps();
+		update_option(
+			'tsmlt_used_where_scan_status',
+			[
+				'state'              => 'queued',
+				'processed'          => 0,
+				'total'              => 0,
+				'complete'           => false,
+				'next_offset'        => 0,
+				'started_at'         => $now_mysql,
+				'last_tick_at'       => '',
+				'last_error'         => '',
+				'notified'           => false,
+				'timestamp'          => $now_mysql,
+				'scan_id'            => $scan_id,
+				'coverage_version'   => self::COVERAGE_VERSION,
+				'coverage_gaps'      => $coverage_gaps,
+				'scanned_post_types' => $post_types,
+			],
+			false
+		);
 
 		// Wipe old usage data once, here. The tick handler must NOT clear.
 		$this->clear_all_usage_meta();
@@ -2172,30 +2582,27 @@ class UsedWhereScanner {
 		// from the very first poll, before any tick has run. Mirrors the
 		// total computed inside process_batch() — posts first, then HPOS
 		// orders when WooCommerce HPOS is active.
-		$post_types = $this->get_scannable_post_types();
 		$total = 0;
 		foreach ( $post_types as $pt ) {
-			$counts = wp_count_posts( $pt );
-			$total += (int) ( $counts->publish ?? 0 );
-			$total += (int) ( $counts->draft ?? 0 );
-			$total += (int) ( $counts->pending ?? 0 );
-			$total += (int) ( $counts->private ?? 0 );
-			$total += (int) ( $counts->future ?? 0 );
+			$total += $this->count_scannable_posts( $pt );
 		}
 		$total += $this->get_hpos_order_total();
 
-		$now_mysql = current_time( 'mysql' );
 		update_option( 'tsmlt_used_where_scan_status', [
-			'state'        => 'queued',
-			'processed'    => 0,
-			'total'        => $total,
-			'complete'     => false,
-			'next_offset'  => 0,
-			'started_at'   => $now_mysql,
-			'last_tick_at' => '',
-			'last_error'   => '',
-			'notified'     => false, // arm a "scan finished" toast for whenever this run terminates.
-			'timestamp'    => $now_mysql,
+			'state'              => 'queued',
+			'processed'          => 0,
+			'total'              => $total,
+			'complete'           => false,
+			'next_offset'        => 0,
+			'started_at'         => $now_mysql,
+			'last_tick_at'       => '',
+			'last_error'         => '',
+			'notified'           => false, // arm a "scan finished" toast for whenever this run terminates.
+			'timestamp'          => $now_mysql,
+			'scan_id'            => $scan_id,
+			'coverage_version'   => self::COVERAGE_VERSION,
+			'coverage_gaps'      => $coverage_gaps,
+			'scanned_post_types' => $post_types,
 		], false );
 
 		// Schedule the first tick. Args are passed by reference to identify
@@ -2206,101 +2613,589 @@ class UsedWhereScanner {
 	}
 
 	/**
+	 * Filter that can turn the transactional save off (never on): return
+	 * false to save batches in the fallback order even on InnoDB.
+	 *
+	 * @var string
+	 */
+	const TRANSACTIONS_FILTER = 'tsmlt_used_where_scan_transactions';
+
+	/**
+	 * Whether scan batches and cleanup steps are saved in transactions: only
+	 * when the tables they write to (options, postmeta, posts) are known to
+	 * be InnoDB. Other engines (MyISAM, Aria, …) accept START TRANSACTION
+	 * and ROLLBACK without honouring them, and an unreadable engine list
+	 * proves nothing, so both use the fallback save (persist_batch_direct(),
+	 * commit_cleanup_direct()). Checked for every save.
+	 *
+	 * @return bool
+	 */
+	public static function transactions_supported(): bool {
+		if ( [] !== BatchTransaction::unsupported_tables() ) {
+			return false;
+		}
+		/**
+		 * Whether to save usage scan batches in database transactions.
+		 *
+		 * @param bool $use True on InnoDB; return false for the fallback save.
+		 */
+		return true === apply_filters( self::TRANSACTIONS_FILTER, true );
+	}
+
+	/**
 	 * Run one batch tick and reschedule the next.
 	 *
-	 * Invoked by WP-Cron for the SCAN_TICK_HOOK action. Uses a transient lock
-	 * to prevent two simultaneous workers from racing on the same offset, and
-	 * bails cleanly if the user has cancelled the scan.
+	 * Invoked by WP-Cron for the SCAN_TICK_HOOK action. The batch lock
+	 * (ScanBatchLock) keeps two workers from doing the same work; the batch
+	 * only proceeds while its scan is active and still expects this offset.
+	 * Posts are fetched and parsed with nothing written; the results are then
+	 * saved in one transaction that first claims the scan's status
+	 * (persist_batch()), and the next batch is scheduled only after it
+	 * commits.
 	 *
 	 * @param int $offset Offset to process this tick.
 	 *
 	 * @return void
 	 */
 	public function run_tick_batch( $offset = 0 ): void {
-		$offset = absint( $offset );
+		$this->tick( absint( $offset ) );
+	}
+
+	/**
+	 * Run one step of the scan at an offset, for the legacy synchronous AJAX
+	 * endpoint (tsmlt_used_where_scan_batch): the same step as a cron tick
+	 * (tick()), with the legacy batch size.
+	 *
+	 * @param int $offset     Offset.
+	 * @param int $batch_size Posts in a batch (1 to LEGACY_MAX_BATCH).
+	 *
+	 * @return string What happened (see tick()).
+	 */
+	public function run_legacy_step( int $offset, int $batch_size ): string {
+		$this->batch_size_override = max( 1, min( self::LEGACY_MAX_BATCH, $batch_size ) );
+		try {
+			return $this->tick( $offset );
+		} finally {
+			$this->batch_size_override = 0;
+		}
+	}
+
+	/**
+	 * One step of the scan: a batch of posts, or a chunk of the completion
+	 * cleanup, under the batch lock, only while the scan is active and still
+	 * expects this offset.
+	 *
+	 * @param int $offset Offset.
+	 *
+	 * @return string `saved` (a batch saved), `cleanup` (a cleanup chunk ran),
+	 *                `busy` (another worker holds the batch lock), `stopped`
+	 *                (not this scan's step: cancelled, restarted or the offset
+	 *                already done), `inactive` (no active scan), `failed`
+	 *                (the batch could not be saved; nothing moved on) or
+	 *                `error` (the scan stopped with an error).
+	 */
+	private function tick( int $offset ): string {
 
 		// Bail if the user cancelled or cleared mid-scan.
 		$status = get_option( 'tsmlt_used_where_scan_status', [] );
 		$state  = (string) ( $status['state'] ?? 'idle' );
 		if ( ! in_array( $state, [ 'queued', 'running' ], true ) ) {
-			return;
+			return 'inactive';
 		}
+		// The scan this batch belongs to; checked again before anything is
+		// written, so a batch never changes a scan cancelled, cleared or
+		// restarted while it ran.
+		$scan_id = (string) ( $status['scan_id'] ?? '' );
 
-		// Concurrency guard. The lock value is the unix timestamp it was set
-		// at, so we can age-check it: if the lock is older than 90s it almost
-		// certainly belongs to a worker that died (server restart, OOM,
-		// timeout) — proceed and overwrite. Catches the case where a normal
-		// transient TTL expiration would still leave us blocked for up to
-		// 120s after a real worker died.
-		$lock = get_transient( self::SCAN_LOCK_KEY );
-		if ( $lock && ( time() - (int) $lock ) < 90 ) {
-			return; // another worker is genuinely running
+		// Concurrency guard, released only by its owner. A lock left by a
+		// worker that died (server restart, OOM, timeout) is taken over after
+		// ScanBatchLock::SECONDS.
+		$lock = ScanBatchLock::instance()->acquire();
+		if ( ! is_string( $lock ) ) {
+			// Another worker holds it (or it could not be read): try this
+			// batch again later, so a scan started while an old batch is
+			// finishing does not wait for stall recovery. A duplicate of a
+			// batch that runs meanwhile finds its offset taken and stops.
+			if ( (int) ( $status['next_offset'] ?? 0 ) === $offset ) {
+				wp_schedule_single_event( time() + self::SCAN_TICK_DELAY, self::SCAN_TICK_HOOK, [ $offset ] );
+			}
+			return 'busy';
 		}
-		set_transient( self::SCAN_LOCK_KEY, time(), 120 );
 
 		try {
-			$this->update_scan_status( [
-				'state'        => 'running',
-				'last_tick_at' => current_time( 'mysql' ),
-			] );
+			// Cancelled, cleared, restarted or this offset already done since
+			// the read above: stop.
+			$marked = $this->claim_scan_status(
+				$scan_id,
+				[
+					'state'        => 'running',
+					'last_tick_at' => current_time( 'mysql' ),
+				],
+				$offset
+			);
+			if ( ! $marked ) {
+				return 'stopped';
+			}
 
-			$result = $this->process_batch( $offset, $this->tick_batch_size(), 0 === $offset );
+			// Every post processed: run the completion cleanup, in claimed
+			// steps, then schedule the rest if time ran out.
+			$current = self::active_scan_status( $this->read_scan_status_row(), $scan_id );
+			if ( null === $current ) {
+				return 'stopped';
+			}
+			if ( in_array( (string) ( $current['cleanup_stage'] ?? '' ), self::CLEANUP_STAGES, true ) ) {
+				$step = $this->run_cleanup( $scan_id, $offset );
+				if ( 'more' === $step ) {
+					$this->schedule_tick( $offset );
+				}
+				return 'stopped' === $step && $this->is_current_scan( $scan_id ) ? 'failed' : 'cleanup';
+			}
+
+			$this->defer_writes = true;
+			$result             = $this->process_batch( $offset, $this->tick_batch_size(), 0 === $offset, $scan_id );
+
+			// Cancelled, cleared or restarted meanwhile: save nothing, write
+			// no status and schedule no next batch.
+			if ( ! $this->is_current_scan( $scan_id ) ) {
+				return 'stopped';
+			}
 
 			$next_offset = (int) $result['processed'];
 			$total       = (int) $result['total'];
 			$complete    = (bool) $result['complete'];
 
-			// Final-batch reconciliation pass. Removes incidental
-			// `permalink` / `rendered` usages on posts that don't actually
-			// own the image — these come from related-products widgets,
-			// schema markup, lazy-load placeholders, sidebar widgets, etc.
-			// Runs once when the last batch finishes; cheap because it
-			// touches only attachments that have an owning + incidental mix.
-			if ( $complete ) {
-				// Threshold heuristic FIRST: any image that appears via
-				// permalink / rendered on a large share of scanned posts —
-				// and has no owning or already-known sitewide signal — is
-				// almost certainly chrome stored in a custom plugin/theme
-				// option (header logo, footer banner, theme builder
-				// template image, ACF options field, etc.). Tag it as
-				// site-wide (`option_settings`) so reconcile_incidental_usages()
-				// below drops every per-post permalink/rendered entry via its
-				// existing `$has_sitewide` branch.
-				$this->reclassify_pervasive_as_sitewide( $total );
-				$this->reconcile_incidental_usages();
+			// A batch that runs where the start did not (WooCommerce turned off
+			// meanwhile) adds its gaps to this run's coverage record.
+			$coverage = [];
+			if ( isset( $status['coverage_version'] ) ) {
+				$stored                    = is_array( $status['coverage_gaps'] ?? null ) ? $status['coverage_gaps'] : [];
+				$coverage['coverage_gaps'] = array_values( array_unique( array_merge( $stored, $this->coverage_gaps() ) ) );
 			}
 
-			$this->update_scan_status( [
-				'processed'   => $next_offset,
-				'total'       => $total,
-				'next_offset' => $next_offset,
-				'state'       => $complete ? 'complete' : 'running',
-				'complete'    => $complete,
-			] );
+			// After the last posts the scan stays running: the completion
+			// cleanup (run_cleanup()) starts at the next tick, at this offset.
+			$cleanup = $complete ? [
+				'cleanup_stage'  => 'reclassify',
+				'cleanup_cursor' => 0,
+			] : [];
+			$saved   = $this->persist_batch(
+				$scan_id,
+				$offset,
+				$coverage + $cleanup + [
+					'processed'   => $next_offset,
+					'total'       => $total,
+					'next_offset' => $next_offset,
+					'state'       => 'running',
+					'complete'    => false,
+				]
+			);
 
-			if ( ! $complete ) {
-				// Schedule the next tick. Small delay lets WP-Cron interleave
-				// other work and prevents tight-loop pile-ups on busy sites.
-				wp_schedule_single_event( time() + self::SCAN_TICK_DELAY, self::SCAN_TICK_HOOK, [ $next_offset ] );
-
-				// Self-perpetuate: trigger WP-Cron immediately instead of
-				// waiting for the next incoming visitor. Without this, scans
-				// stall on quiet sites between ticks. spawn_cron() does a
-				// non-blocking loopback POST to wp-cron.php with a 0.01s
-				// timeout — cheap, and silent on hosts that block loopback
-				// (we'd just fall back to visitor-triggered cron, no worse
-				// than before).
-				if ( function_exists( 'spawn_cron' ) ) {
-					spawn_cron();
-				}
+			// The next tick is scheduled only by the batch whose results were
+			// committed: not after a Cancel, Clear Results or Re-scan, not by
+			// a duplicate batch, nor when saving failed.
+			if ( $saved ) {
+				$this->schedule_tick( $next_offset );
+				return 'saved';
 			}
+			return $this->is_current_scan( $scan_id ) ? 'failed' : 'stopped';
 		} catch ( \Throwable $e ) {
-			$this->update_scan_status( [
-				'state'      => 'error',
-				'last_error' => $e->getMessage(),
-			] );
+			$this->claim_scan_status(
+				$scan_id,
+				[
+					'state'      => 'error',
+					'last_error' => $e->getMessage(),
+				],
+				$offset
+			);
+			return 'error';
 		} finally {
-			delete_transient( self::SCAN_LOCK_KEY );
+			if ( BatchTransaction::instance()->is_active() ) {
+				BatchTransaction::instance()->rollback();
+			}
+			$this->defer_writes         = false;
+			$this->pending_fingerprints = [];
+			$this->pending_option_cache = null;
+			$this->usages_buffer        = [];
+			ScanBatchLock::instance()->release( $lock );
+		}
+	}
+
+	/**
+	 * Schedule the scan's next tick and poke WP-Cron.
+	 *
+	 * @param int $offset Offset of the next tick.
+	 *
+	 * @return void
+	 */
+	private function schedule_tick( int $offset ): void {
+		// Small delay lets WP-Cron interleave other work and prevents
+		// tight-loop pile-ups on busy sites.
+		wp_schedule_single_event( time() + self::SCAN_TICK_DELAY, self::SCAN_TICK_HOOK, [ $offset ] );
+
+		// Self-perpetuate: trigger WP-Cron immediately instead of waiting for
+		// the next incoming visitor. Without this, scans stall on quiet sites
+		// between ticks. spawn_cron() does a non-blocking loopback POST to
+		// wp-cron.php with a 0.01s timeout — cheap, and silent on hosts that
+		// block loopback (we'd just fall back to visitor-triggered cron, no
+		// worse than before).
+		if ( function_exists( 'spawn_cron' ) ) {
+			spawn_cron();
+		}
+	}
+
+	/**
+	 * Save a batch in one transaction, only while it owns the scan.
+	 *
+	 * The transaction's first statement is the status write: an UPDATE that
+	 * must still find the exact status read (the batch's scan, active, and
+	 * expecting this batch's offset). It locks the status row until COMMIT,
+	 * so a Cancel, Clear Results or Re-scan, which all write that row, waits
+	 * for the batch to save everything or nothing, and of two batches for
+	 * the same offset only one can save. The usage records, attachment
+	 * parents, permalink fingerprints and option-scan cache follow (the
+	 * completion cleanup runs afterwards, in chunks: run_cleanup()). Any
+	 * database error rolls it all back. When another field of the same scan,
+	 * or a usage record being merged, was written meanwhile, it is all read
+	 * and tried again (three attempts).
+	 *
+	 * @param string $scan_id Scan ID read when the batch started.
+	 * @param int    $offset  This batch's offset.
+	 * @param array  $changes Status fields to write.
+	 *
+	 * @return bool Whether the batch was saved and committed.
+	 *
+	 * @throws \Throwable An error other than a database error (rolled back).
+	 */
+	private function persist_batch( string $scan_id, int $offset, array $changes ): bool {
+		if ( ! self::transactions_supported() ) {
+			return $this->persist_batch_direct( $scan_id, $offset, $changes );
+		}
+		$transaction = BatchTransaction::instance();
+
+		for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+			$stored  = $this->read_scan_status_row();
+			$current = self::active_scan_status( $stored, $scan_id );
+			if ( null === $current || (int) ( $current['next_offset'] ?? 0 ) !== $offset ) {
+				return false;
+			}
+			$next              = array_merge( $current, $changes );
+			$next['timestamp'] = current_time( 'mysql' );
+			$value             = maybe_serialize( $next );
+
+			if ( ! $transaction->begin() ) {
+				return false;
+			}
+			try {
+				if ( ! $this->claim_status_row( $stored, $value ) ) {
+					// Changed since the read: roll back and read it again.
+					$transaction->rollback();
+					continue;
+				}
+
+				$this->persist_usages_buffer( 0 === $offset );
+				foreach ( $this->pending_fingerprints as $post_id => $fingerprint ) {
+					$transaction->put_meta( (int) $post_id, '_tsmlt_permalink_fp', $fingerprint );
+				}
+				if ( null !== $this->pending_option_cache ) {
+					$transaction->set_transient( self::OPTION_SCAN_CACHE_KEY, $this->pending_option_cache, DAY_IN_SECONDS );
+				}
+
+				if ( ! $transaction->commit() ) {
+					self::forget_cached_scan_status();
+					return false;
+				}
+			} catch ( \Throwable $e ) {
+				$transaction->rollback();
+				self::forget_cached_scan_status();
+				if ( BatchTransaction::is_conflict( $e ) ) {
+					// A usage record changed since it was read: read again.
+					continue;
+				}
+				if ( BatchTransaction::is_database_error( $e ) ) {
+					return false;
+				}
+				throw $e;
+			}
+
+			self::status_written( $current, $next );
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Save a batch without a transaction (tables that are not InnoDB): the
+	 * fallback order. Every write is checked, as in persist_batch(), but
+	 * takes effect at once, so the order is what keeps the scan correct:
+	 *
+	 * 1. the status is read: the batch's scan must still be active and expect
+	 *    this offset, else nothing is written;
+	 * 2. the usage records, parents, fingerprints and option-scan cache are
+	 *    written (a merged record only over the value it was merged with);
+	 * 3. last, the status claim moves the scan on, an UPDATE that must still
+	 *    find the exact status read (one statement, atomic on any engine).
+	 *
+	 * A failure in step 2 or 3 leaves the offset where it was, so the batch
+	 * is not reported as saved and no next batch is scheduled: stall
+	 * recovery runs it again, and running a batch again is harmless (usages
+	 * are merged without duplicates, the first batch's records are
+	 * replaced, a parent is set only while there is none, fingerprints and
+	 * the cache are overwritten). What this order cannot do, unlike the
+	 * transaction, is make a Cancel, Clear Results or Re-scan wait: one that
+	 * lands between steps 1 and 3 may find this batch's records written,
+	 * and the batch then stops at step 3.
+	 *
+	 * @param string $scan_id Scan ID read when the batch started.
+	 * @param int    $offset  This batch's offset.
+	 * @param array  $changes Status fields to write.
+	 *
+	 * @return bool Whether the batch was saved and the status moved on.
+	 *
+	 * @throws \Throwable An error other than a database error.
+	 */
+	private function persist_batch_direct( string $scan_id, int $offset, array $changes ): bool {
+		for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+			$stored  = $this->read_scan_status_row();
+			$current = self::active_scan_status( $stored, $scan_id );
+			if ( null === $current || (int) ( $current['next_offset'] ?? 0 ) !== $offset ) {
+				return false;
+			}
+
+			try {
+				$this->persist_usages_buffer( 0 === $offset );
+				foreach ( $this->pending_fingerprints as $post_id => $fingerprint ) {
+					BatchTransaction::instance()->put_meta( (int) $post_id, '_tsmlt_permalink_fp', $fingerprint );
+				}
+				$this->pending_fingerprints = [];
+				if ( null !== $this->pending_option_cache ) {
+					set_transient( self::OPTION_SCAN_CACHE_KEY, $this->pending_option_cache, DAY_IN_SECONDS );
+					BatchTransaction::check();
+					$this->pending_option_cache = null;
+				}
+
+				$next              = array_merge( $current, $changes );
+				$next['timestamp'] = current_time( 'mysql' );
+				$claimed           = $this->claim_status_row( (string) $stored, maybe_serialize( $next ) );
+			} catch ( \Throwable $e ) {
+				self::forget_cached_scan_status();
+				if ( BatchTransaction::is_conflict( $e ) ) {
+					// A usage record changed since it was read: read again.
+					continue;
+				}
+				if ( BatchTransaction::is_database_error( $e ) ) {
+					return false;
+				}
+				throw $e;
+			}
+
+			if ( ! $claimed ) {
+				// The status changed since the read: read it again (what was
+				// written is kept; writing it again changes nothing).
+				self::forget_cached_scan_status();
+				continue;
+			}
+			self::status_written( $current, $next );
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * After a committed status write: drop the cached status and fire the
+	 * option's update actions, as update_option() does.
+	 *
+	 * @param array $before Previous status.
+	 * @param array $after  New status.
+	 *
+	 * @return void
+	 */
+	private static function status_written( array $before, array $after ): void {
+		$option = 'tsmlt_used_where_scan_status';
+		self::forget_cached_scan_status();
+		do_action( "update_option_{$option}", $before, $after, $option ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Core's option hook.
+		do_action( 'updated_option', $option, $before, $after ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's option hook.
+	}
+
+	/**
+	 * Write the scan status in the open transaction, only if the row still
+	 * holds the value read, which locks the row until the transaction ends.
+	 *
+	 * @param string $stored Value read.
+	 * @param string $value  New value.
+	 *
+	 * @return bool Whether the row now holds the new value under this
+	 *              transaction's lock.
+	 *
+	 * @throws \RuntimeException On a database error.
+	 */
+	private function claim_status_row( string $stored, string $value ): bool {
+		global $wpdb;
+		Fns::DB()->update( 'options', [ 'option_value' => $value ] )
+			->where( 'option_name', '=', 'tsmlt_used_where_scan_status' )
+			->andWhere( 'option_value', '=', $stored )
+			->execute();
+		BatchTransaction::check();
+		if ( 1 === (int) $wpdb->rows_affected ) {
+			return true;
+		}
+
+		// No row changed: either the value already was the new one (the row
+		// matched, and is locked), or the row changed since the read.
+		if ( $stored !== $value ) {
+			return false;
+		}
+		$rows = Fns::DB()->select( 'option_value' )
+			->from( 'options' )
+			->where( 'option_name', '=', 'tsmlt_used_where_scan_status' )
+			->get();
+		BatchTransaction::check();
+		return isset( $rows[0]['option_value'] ) && $value === (string) $rows[0]['option_value'];
+	}
+
+	/**
+	 * Whether a scan is still the current, active one: the status stored in
+	 * the database (not a copy cached earlier in this request) is queued or
+	 * running and has the same scan ID. A status that cannot be read counts
+	 * as not current.
+	 *
+	 * @param string $scan_id Scan ID read when the batch started ('' for a
+	 *                        status written before scan IDs existed).
+	 *
+	 * @return bool
+	 */
+	private function is_current_scan( string $scan_id ): bool {
+		return null !== self::active_scan_status( $this->read_scan_status_row(), $scan_id );
+	}
+
+	/**
+	 * Merge changes into the scan status, only while the scan is still the
+	 * current, active one.
+	 *
+	 * The write is an UPDATE that must still find the exact value just read
+	 * from the database, so a Cancel, Clear Results or Re-scan stored between
+	 * the read and the write makes it change nothing, and of two batches only
+	 * one can write over the same value. When the value changed but the scan
+	 * is still current (another field was written), the read and the write
+	 * are tried again. A database error counts as not written. Like
+	 * update_option(), a write fires the option's update actions.
+	 *
+	 * @param string   $scan_id Scan ID read when the batch started.
+	 * @param array    $changes Fields to merge in.
+	 * @param int|null $offset  When given, the status must also still
+	 *                          expect this batch offset (`next_offset`).
+	 *
+	 * @return bool Whether the status now holds the changes.
+	 */
+	private function claim_scan_status( string $scan_id, array $changes, ?int $offset = null ): bool {
+		global $wpdb;
+		$option = 'tsmlt_used_where_scan_status';
+
+		for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+			$stored  = $this->read_scan_status_row();
+			$current = self::active_scan_status( $stored, $scan_id );
+			if ( null === $current || ( null !== $offset && (int) ( $current['next_offset'] ?? 0 ) !== $offset ) ) {
+				return false;
+			}
+			$next              = array_merge( $current, $changes );
+			$next['timestamp'] = current_time( 'mysql' );
+			$value             = maybe_serialize( $next );
+
+			try {
+				// The query builder's update does not return the row count.
+				Fns::DB()->update( 'options', [ 'option_value' => $value ] )
+					->where( 'option_name', '=', $option )
+					->andWhere( 'option_value', '=', $stored )
+					->execute();
+				$updated = '' === (string) $wpdb->last_error ? (int) $wpdb->rows_affected : false;
+			} catch ( \Throwable $e ) {
+				$updated = false;
+			}
+			self::forget_cached_scan_status();
+
+			if ( false === $updated ) {
+				return false;
+			}
+			if ( 1 === $updated ) {
+				do_action( "update_option_{$option}", $current, $next, $option ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Core's option hook.
+				do_action( 'updated_option', $option, $current, $next ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's option hook.
+				return true;
+			}
+			// No row changed: the stored value already is the new one (same
+			// fields within the same second), or another request changed it.
+			if ( $this->read_scan_status_row() === $value ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * The scan status stored in the database, not a copy cached earlier in
+	 * this request.
+	 *
+	 * @return string|null|false The stored value; null when there is no
+	 *                           status; false on a database error.
+	 */
+	private function read_scan_status_row() {
+		global $wpdb;
+		self::forget_cached_scan_status();
+
+		try {
+			$rows = Fns::DB()->select( 'option_value' )
+				->from( 'options' )
+				->where( 'option_name', '=', 'tsmlt_used_where_scan_status' )
+				->get();
+		} catch ( \Throwable $e ) {
+			return false;
+		}
+		if ( '' !== (string) $wpdb->last_error || ! is_array( $rows ) ) {
+			return false;
+		}
+
+		return isset( $rows[0]['option_value'] ) ? (string) $rows[0]['option_value'] : null;
+	}
+
+	/**
+	 * A stored scan status, when it is queued or running with the given scan
+	 * ID.
+	 *
+	 * @param string|null|false $stored  Stored value (see read_scan_status_row()).
+	 * @param string            $scan_id Scan ID.
+	 *
+	 * @return array|null The status, or null when it is not that active scan.
+	 */
+	private static function active_scan_status( $stored, string $scan_id ): ?array {
+		if ( ! is_string( $stored ) ) {
+			return null;
+		}
+		$status = maybe_unserialize( $stored );
+		if ( ! is_array( $status )
+			|| ! in_array( (string) ( $status['state'] ?? '' ), [ 'queued', 'running' ], true )
+			|| (string) ( $status['scan_id'] ?? '' ) !== $scan_id ) {
+			return null;
+		}
+
+		return $status;
+	}
+
+	/**
+	 * Drop cached copies of the scan status, so the next read and
+	 * get_option() see what is in the database.
+	 *
+	 * @return void
+	 */
+	private static function forget_cached_scan_status(): void {
+		$option = 'tsmlt_used_where_scan_status';
+		wp_cache_delete( $option, 'options' );
+		foreach ( [ 'alloptions', 'notoptions' ] as $key ) {
+			$cached = wp_cache_get( $key, 'options' );
+			if ( is_array( $cached ) && isset( $cached[ $option ] ) ) {
+				unset( $cached[ $option ] );
+				wp_cache_set( $key, $cached, 'options' );
+			}
 		}
 	}
 
@@ -2317,9 +3212,9 @@ class UsedWhereScanner {
 		// Remove every queued tick for this hook, regardless of args.
 		wp_unschedule_hook( self::SCAN_TICK_HOOK );
 
-		// Drop the lock so a stuck worker can't keep the scan "running".
-		delete_transient( self::SCAN_LOCK_KEY );
-
+		// The batch lock is left to its owner: a batch still running finds
+		// the scan cancelled and saves nothing. The status write below waits
+		// while a batch is saving (its transaction locks the status row).
 		$status = get_option( 'tsmlt_used_where_scan_status', [] );
 		$state  = (string) ( $status['state'] ?? 'idle' );
 		if ( in_array( $state, [ 'queued', 'running' ], true ) ) {
@@ -2332,21 +3227,26 @@ class UsedWhereScanner {
 	}
 
 	/**
-	 * Clear all scan results — removes meta from all attachments and resets post_parent.
+	 * Clear all scan results — removes the usage meta from all attachments
+	 * (their post_parent is left as it is).
 	 *
 	 * @return array
 	 */
 	public function clear_scan(): array {
+		// Delete the status first. A batch saving right now holds the status
+		// row's lock, so this waits until it has committed (its records are
+		// then wiped below); a batch that saves later no longer owns a scan
+		// and saves nothing. The batch lock is left to its owner.
+		delete_option( 'tsmlt_used_where_scan_status' );
+
 		// Stop any cron-driven scan in flight before wiping data.
 		wp_unschedule_hook( self::SCAN_TICK_HOOK );
-		delete_transient( self::SCAN_LOCK_KEY );
 
 		// Drop the cached option-scan result so the next run does a full
 		// `wp_options` sweep — the user explicitly asked for fresh data.
 		delete_transient( self::OPTION_SCAN_CACHE_KEY );
 
 		$this->clear_all_usage_meta();
-		delete_option( 'tsmlt_used_where_scan_status' );
 
 		// Clear frontend visit tracking flags so posts get re-scanned on next visit.
 		Fns::DB()->delete( 'postmeta' )
@@ -2367,20 +3267,21 @@ class UsedWhereScanner {
 	}
 
 	/**
-	 * Delete _tsmlt_image_usages meta from all attachments and reset post_parent to 0.
+	 * Delete _tsmlt_image_usages meta from all attachments. Their post_parent
+	 * ("Uploaded to") is not touched.
 	 *
-	 * Optimized: uses two bulk queries instead of loading all attachment IDs into
-	 * PHP and looping. The query builder does not support JOINs in UPDATE, so we:
+	 * Optimized: uses bulk queries instead of loading all attachment IDs into
+	 * PHP and looping:
 	 * 1. Fetch the affected attachment IDs in one SELECT.
 	 * 2. Bulk-delete the meta rows in one DELETE.
-	 * 3. If there are affected IDs, bulk-reset post_parent via one UPDATE with whereIn.
+	 * 3. Drop the affected attachments' cached meta.
 	 *
 	 * @return void
 	 */
 	/**
 	 * Early per-batch reclassification — drop chrome image hits BEFORE flush.
 	 *
-	 * Companion to `reclassify_pervasive_as_sitewide()` which runs once at
+	 * Companion to `reclassified_usages()` (the cleanup's `reclassify` step), which runs once at
 	 * the very end of the scan against persisted DB rows. This version
 	 * runs after EVERY first batch against the in-memory `usages_buffer`
 	 * so chrome images that the option scanner missed are caught
@@ -2496,41 +3397,421 @@ class UsedWhereScanner {
 	}
 
 	/**
-	 * Threshold heuristic — reclassify images that render on a large share
-	 * of the site as site-wide.
+	 * Run completion cleanup steps until the cleanup is done, stops, or this
+	 * tick's time (CLEANUP_TICK_SECONDS) is up.
 	 *
-	 * Catches the common false-positive pattern where a single image lives
-	 * in a custom plugin/theme option (header logo, footer banner, theme
-	 * builder template image, ACF options field, mega-menu icon, etc.) and
-	 * therefore appears in the rendered HTML of every page — but is NOT
-	 * registered with any of the well-known WordPress site-wide locations
-	 * (`site_logo`, `custom_logo`, `header_image`, customizer background,
-	 * widgets, nav menus, term meta). Without this pass, every post that
-	 * was scanned would falsely list itself as a "user" of the image.
+	 * The cleanup runs after the last posts were processed, while the scan
+	 * stays running: first `reclassify` (one step), then `reconcile` (one
+	 * step per CLEANUP_CHUNK usage records, after the `cleanup_cursor`
+	 * meta_id). Each step reads what it changes outside any transaction, then
+	 * commits it in one short transaction (commit_cleanup()) that also moves
+	 * the stage or cursor on; the last step marks the scan complete. A step
+	 * interrupted anywhere leaves the stage and cursor where the last commit
+	 * put them, so the next tick repeats only that step.
 	 *
-	 * Algorithm — for each attachment:
-	 *   1. Skip if it already has any owning usage (featured / content /
-	 *      gallery / builder / meta) — the structural signal is trusted and
-	 *      the existing reconcile pass handles the cleanup.
-	 *   2. Skip if it already has any site-wide usage (post_id=0) — handled
-	 *      by the existing reconcile pass.
-	 *   3. Count distinct `post_id`s that appear in `permalink` / `rendered`
-	 *      entries.
-	 *   4. If that count is ≥ N% of total scanned posts AND ≥ a small
-	 *      absolute floor (avoids triggering on tiny sites where one shared
-	 *      image looks pervasive), record a synthetic site-wide entry with
-	 *      `usage_type = option_settings`. The subsequent
-	 *      `reconcile_incidental_usages()` call strips every per-post
-	 *      permalink/rendered entry via its existing `$has_sitewide` branch.
+	 * @param string $scan_id Scan ID read when the tick started.
+	 * @param int    $offset  This tick's offset (the scan's total).
+	 *
+	 * @return string 'more' (time ran out), 'done' or 'stopped'.
+	 *
+	 * @throws \Throwable An error other than a database error (rolled back).
+	 */
+	private function run_cleanup( string $scan_id, int $offset ): string {
+		$deadline = microtime( true ) + self::CLEANUP_TICK_SECONDS;
+		do {
+			$step = $this->cleanup_step( $scan_id, $offset );
+		} while ( 'more' === $step && microtime( true ) < $deadline );
+		return $step;
+	}
+
+	/**
+	 * Run the cleanup's next step, while the scan is still this tick's.
+	 *
+	 * @param string $scan_id Scan ID read when the tick started.
+	 * @param int    $offset  This tick's offset.
+	 *
+	 * @return string 'more', 'done' or 'stopped' (not this scan's any more,
+	 *                or the database failed).
+	 *
+	 * @throws \Throwable An error other than a database error (rolled back).
+	 */
+	private function cleanup_step( string $scan_id, int $offset ): string {
+		$stored  = $this->read_scan_status_row();
+		$current = self::active_scan_status( $stored, $scan_id );
+		if ( null === $current || (int) ( $current['next_offset'] ?? 0 ) !== $offset ) {
+			return 'stopped';
+		}
+
+		$stage = (string) ( $current['cleanup_stage'] ?? '' );
+		if ( 'reclassify' === $stage ) {
+			$plan = $this->plan_reclassify( (int) ( $current['total'] ?? 0 ) );
+		} elseif ( 'reconcile' === $stage ) {
+			$plan = $this->plan_reconcile( (int) ( $current['cleanup_cursor'] ?? 0 ) );
+		} else {
+			return 'stopped';
+		}
+		if ( null === $plan ) {
+			return 'stopped';
+		}
+
+		$conflicts = [];
+		$step      = $this->commit_cleanup( (string) $stored, $current, $plan['status'], $plan['rows'], $conflicts );
+		if ( $conflicts ) {
+			// Records written by another request while this step ran: read and
+			// clean them again. The scan completes at the next step either way.
+			$this->retry_cleanup_rows( $scan_id, $offset, $stage, (int) ( $current['total'] ?? 0 ), $conflicts );
+			return 'more';
+		}
+		return 'busy' === $step ? 'more' : $step;
+	}
+
+	/**
+	 * Clean again the usage records a cleanup step could not write because
+	 * another request changed them meanwhile: each is read again and, when
+	 * it still needs it, written in a claimed transaction like the step's.
+	 * At most two attempts; a record still changing is left as it is (it
+	 * keeps usages, so it stays used: never wrongly unused).
+	 *
+	 * @param string  $scan_id       Scan ID read when the tick started.
+	 * @param int     $offset        This tick's offset.
+	 * @param string  $stage         Stage of the step ('reclassify' or 'reconcile').
+	 * @param int     $total_scanned Posts processed in this scan.
+	 * @param array[] $conflicts     Records not written (cleanup_row()).
+	 *
+	 * @return void
+	 *
+	 * @throws \Throwable An error other than a database error (rolled back).
+	 */
+	private function retry_cleanup_rows( string $scan_id, int $offset, string $stage, int $total_scanned, array $conflicts ): void {
+		$threshold = 'reclassify' === $stage ? self::pervasive_threshold( $total_scanned ) : 0;
+		for ( $attempt = 0; $attempt < 2 && ! empty( $conflicts ); $attempt++ ) {
+			$rows = [];
+			foreach ( $conflicts as $conflict ) {
+				$row = self::usage_row( $conflict['post_id'] );
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+				$new = 'reclassify' === $stage ? self::reclassified_usages( $row['usages'], $threshold ) : self::reconciled_usages( $row['usages'] );
+				if ( null !== $new ) {
+					$rows[] = self::cleanup_row(
+						[
+							'meta_id'    => $row['meta_id'],
+							'post_id'    => $conflict['post_id'],
+							'meta_value' => $row['raw'], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- A row read, not a query.
+						],
+						$new
+					);
+				}
+			}
+
+			$stored  = $this->read_scan_status_row();
+			$current = self::active_scan_status( $stored, $scan_id );
+			if ( empty( $rows ) || null === $current || (int) ( $current['next_offset'] ?? 0 ) !== $offset ) {
+				return;
+			}
+			$conflicts = [];
+			$step      = $this->commit_cleanup( (string) $stored, $current, [], $rows, $conflicts );
+			if ( 'more' !== $step ) {
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Plan the `reclassify` step: every usage record of an image pervasive
+	 * enough to be site-wide (reclassified_usages()), read in pages. Only
+	 * those records are kept and written.
+	 *
+	 * @param int $total_scanned Posts processed in this scan.
+	 *
+	 * @return array|null `rows` to write and `status` fields (on to
+	 *                    `reconcile`); null on a database error.
+	 */
+	private function plan_reclassify( int $total_scanned ): ?array {
+		$threshold = self::pervasive_threshold( $total_scanned );
+		$rows      = [];
+		$after     = 0;
+		while ( $threshold > 0 ) {
+			$page = self::usage_rows_after( $after, self::CLEANUP_CHUNK );
+			if ( null === $page ) {
+				return null;
+			}
+			foreach ( $page as $row ) {
+				$after  = (int) $row['meta_id'];
+				$usages = maybe_unserialize( $row['meta_value'] );
+				$new    = is_array( $usages ) ? self::reclassified_usages( $usages, $threshold ) : null;
+				if ( null !== $new ) {
+					$rows[] = self::cleanup_row( $row, $new );
+				}
+			}
+			if ( count( $page ) < self::CLEANUP_CHUNK ) {
+				break;
+			}
+		}
+
+		return [
+			'rows'   => $rows,
+			'status' => [
+				'cleanup_stage'  => 'reconcile',
+				'cleanup_cursor' => 0,
+			],
+		];
+	}
+
+	/**
+	 * Plan one `reconcile` chunk: the next CLEANUP_CHUNK usage records after
+	 * the cursor, with those reconciled_usages() changes. A chunk shorter
+	 * than CLEANUP_CHUNK is the last: it completes the scan.
+	 *
+	 * @param int $cursor meta_id of the last record reconciled.
+	 *
+	 * @return array|null `rows` to write and `status` fields (the new cursor,
+	 *                    or complete); null on a database error.
+	 */
+	private function plan_reconcile( int $cursor ): ?array {
+		$chunk = self::usage_rows_after( $cursor, self::CLEANUP_CHUNK );
+		if ( null === $chunk ) {
+			return null;
+		}
+
+		$rows = [];
+		foreach ( $chunk as $row ) {
+			$cursor = (int) $row['meta_id'];
+			$usages = maybe_unserialize( $row['meta_value'] );
+			$new    = is_array( $usages ) ? self::reconciled_usages( $usages ) : null;
+			if ( null !== $new ) {
+				$rows[] = self::cleanup_row( $row, $new );
+			}
+		}
+
+		$status = [ 'cleanup_cursor' => $cursor ];
+		if ( count( $chunk ) < self::CLEANUP_CHUNK ) {
+			$status += [
+				'cleanup_stage' => 'done',
+				'state'         => 'complete',
+				'complete'      => true,
+			];
+		}
+		return [
+			'rows'   => $rows,
+			'status' => $status,
+		];
+	}
+
+	/**
+	 * Commit a cleanup step in one transaction: first the status claim (the
+	 * status row must still hold the exact value read, so the scan, stage
+	 * and cursor are unchanged; it stays locked until COMMIT, so Cancel,
+	 * Clear Results and Re-scan wait for this step only), then each usage
+	 * record, written only over the value read. A record another request
+	 * changed since the read is not overwritten: it is reported back, to be
+	 * read and cleaned again (retry_cleanup_rows()). The stage or cursor
+	 * moves on only with this commit.
+	 *
+	 * @param string $stored    Status value read.
+	 * @param array  $current   Status read.
+	 * @param array  $changes   Status fields to write.
+	 * @param array  $rows      Usage records to write (cleanup_row()).
+	 * @param array  $conflicts Set to the records not written because they
+	 *                          changed since the read. When the step would
+	 *                          complete the scan, it does not: completion is
+	 *                          left to the next step, after a retry.
+	 *
+	 * @return string 'done' (committed, scan complete), 'more' (committed),
+	 *                'busy' (the status changed since the read: read it
+	 *                again) or 'stopped'.
+	 *
+	 * @throws \Throwable An error other than a database error (rolled back).
+	 */
+	private function commit_cleanup( string $stored, array $current, array $changes, array $rows, array &$conflicts ): string {
+		if ( ! self::transactions_supported() ) {
+			return $this->commit_cleanup_direct( $stored, $current, $changes, $rows, $conflicts );
+		}
+		$transaction       = BatchTransaction::instance();
+		$next              = array_merge( $current, $changes );
+		$next['timestamp'] = current_time( 'mysql' );
+		$value             = maybe_serialize( $next );
+
+		if ( ! $transaction->begin() ) {
+			return 'stopped';
+		}
+		try {
+			if ( ! $this->claim_status_row( $stored, $value ) ) {
+				$transaction->rollback();
+				return 'busy';
+			}
+			foreach ( $rows as $row ) {
+				$written = null === $row['usages']
+					? $transaction->delete_meta_if( $row['meta_id'], $row['post_id'], self::META_KEY, $row['raw'] )
+					: $transaction->replace_meta_if( $row['meta_id'], $row['post_id'], self::META_KEY, $row['raw'], $row['usages'] );
+				if ( ! $written ) {
+					$conflicts[] = $row;
+				}
+			}
+			if ( $conflicts && ! empty( $next['complete'] ) ) {
+				// Not complete yet: the records that changed are retried first.
+				// This transaction holds the status row, so the write is ours.
+				$deferred = array_merge(
+					$next,
+					[
+						'state'         => 'running',
+						'complete'      => false,
+						'cleanup_stage' => 'reconcile',
+					]
+				);
+				if ( ! $this->claim_status_row( $value, maybe_serialize( $deferred ) ) ) {
+					BatchTransaction::conflict();
+				}
+				$next = $deferred;
+			}
+			if ( ! $transaction->commit() ) {
+				self::forget_cached_scan_status();
+				return 'stopped';
+			}
+		} catch ( \Throwable $e ) {
+			$transaction->rollback();
+			self::forget_cached_scan_status();
+			$conflicts = [];
+			if ( BatchTransaction::is_conflict( $e ) ) {
+				return 'busy';
+			}
+			if ( BatchTransaction::is_database_error( $e ) ) {
+				return 'stopped';
+			}
+			throw $e;
+		}
+
+		self::status_written( $current, $next );
+		return empty( $next['complete'] ) ? 'more' : 'done';
+	}
+
+	/**
+	 * Commit a cleanup step without a transaction (tables that are not
+	 * InnoDB), in the fallback order of persist_batch_direct(): the status
+	 * read must be unchanged, then each usage record is written only over
+	 * the value read (a changed one is reported back in $conflicts, as in
+	 * commit_cleanup()), and last the status claim moves the stage or cursor
+	 * on. When the claim fails the step is read and planned again: records
+	 * already cleaned need nothing more, so this changes nothing twice.
+	 *
+	 * @param string $stored    Status value read.
+	 * @param array  $current   Status read.
+	 * @param array  $changes   Status fields to write.
+	 * @param array  $rows      Usage records to write (cleanup_row()).
+	 * @param array  $conflicts Set to the records not written.
+	 *
+	 * @return string 'done', 'more', 'busy' or 'stopped', as commit_cleanup().
+	 *
+	 * @throws \Throwable An error other than a database error.
+	 */
+	private function commit_cleanup_direct( string $stored, array $current, array $changes, array $rows, array &$conflicts ): string {
+		$transaction = BatchTransaction::instance();
+		if ( $this->read_scan_status_row() !== $stored ) {
+			return 'busy';
+		}
+		try {
+			foreach ( $rows as $row ) {
+				$written = null === $row['usages']
+					? $transaction->delete_meta_if( $row['meta_id'], $row['post_id'], self::META_KEY, $row['raw'] )
+					: $transaction->replace_meta_if( $row['meta_id'], $row['post_id'], self::META_KEY, $row['raw'], $row['usages'] );
+				if ( ! $written ) {
+					$conflicts[] = $row;
+				}
+			}
+
+			$next              = array_merge( $current, $changes );
+			$next['timestamp'] = current_time( 'mysql' );
+			if ( $conflicts && ! empty( $next['complete'] ) ) {
+				// Not complete yet: the records that changed are retried first.
+				$next = array_merge(
+					$next,
+					[
+						'state'         => 'running',
+						'complete'      => false,
+						'cleanup_stage' => 'reconcile',
+					]
+				);
+			}
+			$claimed = $this->claim_status_row( $stored, maybe_serialize( $next ) );
+		} catch ( \Throwable $e ) {
+			self::forget_cached_scan_status();
+			$conflicts = [];
+			if ( BatchTransaction::is_conflict( $e ) ) {
+				return 'busy';
+			}
+			if ( BatchTransaction::is_database_error( $e ) ) {
+				return 'stopped';
+			}
+			throw $e;
+		}
+
+		if ( ! $claimed ) {
+			self::forget_cached_scan_status();
+			$conflicts = [];
+			return 'busy';
+		}
+		self::status_written( $current, $next );
+		return empty( $next['complete'] ) ? 'more' : 'done';
+	}
+
+	/**
+	 * A usage record to write in a cleanup step.
+	 *
+	 * @param array $row    Row read (meta_id, post_id, meta_value).
+	 * @param array $usages New usages; an empty array deletes the record.
+	 *
+	 * @return array
+	 */
+	private static function cleanup_row( array $row, array $usages ): array {
+		return [
+			'meta_id' => (int) $row['meta_id'],
+			'post_id' => (int) $row['post_id'],
+			'raw'     => (string) $row['meta_value'],
+			'usages'  => empty( $usages ) ? null : array_values( $usages ),
+		];
+	}
+
+	/**
+	 * Usage records after a meta_id, in meta_id order, read from the database.
+	 *
+	 * @param int $after meta_id to start after.
+	 * @param int $limit Records to read.
+	 *
+	 * @return array[]|null Rows (meta_id, post_id, meta_value); null on a
+	 *                      database error.
+	 */
+	private static function usage_rows_after( int $after, int $limit ): ?array {
+		global $wpdb;
+		try {
+			$rows = Fns::DB()->select( 'meta_id', 'post_id', 'meta_value' )
+				->from( 'postmeta' )
+				->where( 'meta_key', '=', self::META_KEY )
+				->andWhere( 'meta_id', '>', $after )
+				->orderBy( 'meta_id', 'ASC' )
+				->limit( $limit )
+				->get();
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+		if ( '' !== (string) $wpdb->last_error || ! is_array( $rows ) ) {
+			return null;
+		}
+		return $rows;
+	}
+
+	/**
+	 * Minimum number of posts an image must appear on, through `permalink`
+	 * or `rendered` usages only, to be reclassified as site-wide; 0 when the
+	 * scan covered too few posts for the heuristic.
 	 *
 	 * The threshold and floor are filterable so site owners can tune
 	 * sensitivity on edge cases.
 	 *
-	 * @param int $total_scanned Total posts processed in this scan.
+	 * @param int $total_scanned Posts processed in this scan.
 	 *
-	 * @return void
+	 * @return int
 	 */
-	private function reclassify_pervasive_as_sitewide( int $total_scanned ): void {
+	private static function pervasive_threshold( int $total_scanned ): int {
 		/**
 		 * Filter the minimum share of scanned posts an image must appear on
 		 * (via permalink/rendered only) before it is reclassified as
@@ -2552,83 +3833,92 @@ class UsedWhereScanner {
 		$floor = max( 2, $floor );
 
 		if ( $total_scanned < $floor ) {
-			return;
+			return 0;
 		}
-
-		$threshold = max( $floor, (int) ceil( $total_scanned * $ratio ) );
-
-		$rows = Fns::DB()->select( 'post_id', 'meta_value' )
-			->from( 'postmeta' )
-			->where( 'meta_key', '=', self::META_KEY )
-			->get();
-
-		if ( empty( $rows ) ) {
-			return;
-		}
-
-		$owning_types   = array_flip( self::OWNING_USAGE_TYPES );
-		$sitewide_types = array_flip( self::SITEWIDE_USAGE_TYPES );
-
-		foreach ( $rows as $row ) {
-			$attachment_id = absint( $row['post_id'] ?? 0 );
-			$usages        = maybe_unserialize( $row['meta_value'] ?? '' );
-
-			if ( ! $attachment_id || ! is_array( $usages ) || empty( $usages ) ) {
-				continue;
-			}
-
-			$has_owning       = false;
-			$has_sitewide     = false;
-			$incidental_posts = [];
-
-			foreach ( $usages as $usage ) {
-				$type = (string) ( $usage['usage_type'] ?? '' );
-				$pid  = (int) ( $usage['post_id'] ?? 0 );
-
-				if ( 0 === $pid || isset( $sitewide_types[ $type ] ) ) {
-					$has_sitewide = true;
-					continue;
-				}
-				if ( isset( $owning_types[ $type ] ) ) {
-					$has_owning = true;
-					continue;
-				}
-				if ( 'permalink' === $type || 'rendered' === $type ) {
-					$incidental_posts[ $pid ] = true;
-				}
-			}
-
-			if ( $has_owning || $has_sitewide ) {
-				continue; // existing reconcile pass handles these
-			}
-
-			if ( count( $incidental_posts ) < $threshold ) {
-				continue;
-			}
-
-			// Append the synthetic site-wide marker; reconcile_incidental_usages()
-			// will then strip the per-post permalink/rendered records.
-			$usages[] = [
-				'post_id'    => 0,
-				'post_title' => esc_html__( 'Site Settings', 'media-library-tools' ),
-				'post_type'  => 'site_settings',
-				'usage_type' => 'option_settings',
-			];
-
-			update_post_meta( $attachment_id, self::META_KEY, $usages );
-		}
+		return max( $floor, (int) ceil( $total_scanned * $ratio ) );
 	}
 
 	/**
-	 * Drop incidental `permalink` / `rendered` usages when the image is
-	 * already owned by stronger signals on a different set of posts.
+	 * Threshold heuristic — an image's usages with a site-wide marker added
+	 * when it renders on a large share of the site.
 	 *
-	 * Final-batch reconciliation pass. For each attachment that has BOTH:
+	 * Catches the common false-positive pattern where a single image lives
+	 * in a custom plugin/theme option (header logo, footer banner, theme
+	 * builder template image, ACF options field, mega-menu icon, etc.) and
+	 * therefore appears in the rendered HTML of every page — but is NOT
+	 * registered with any of the well-known WordPress site-wide locations
+	 * (`site_logo`, `custom_logo`, `header_image`, customizer background,
+	 * widgets, nav menus, term meta). Without this pass, every post that
+	 * was scanned would falsely list itself as a "user" of the image.
+	 *
+	 * Rule:
+	 *   1. Skip if it already has any owning usage (featured / content /
+	 *      gallery / builder / meta) — the structural signal is trusted and
+	 *      reconcile handles the cleanup.
+	 *   2. Skip if it already has any site-wide usage (post_id=0) — handled
+	 *      by reconcile.
+	 *   3. Count distinct `post_id`s that appear in `permalink` / `rendered`
+	 *      entries.
+	 *   4. If that count reaches the threshold (pervasive_threshold()), add a
+	 *      synthetic site-wide entry with `usage_type = option_settings`. The
+	 *      `reconcile` step then strips every per-post permalink/rendered
+	 *      entry via its `$has_sitewide` branch.
+	 *
+	 * Running it again on its result changes nothing (the marker makes the
+	 * image site-wide), so a repeated step is harmless.
+	 *
+	 * @param array $usages    Usage records of one image.
+	 * @param int   $threshold Distinct posts required.
+	 *
+	 * @return array|null The usages with the marker, or null for no change.
+	 */
+	private static function reclassified_usages( array $usages, int $threshold ): ?array {
+		if ( empty( $usages ) ) {
+			return null;
+		}
+
+		$owning_types     = array_flip( self::OWNING_USAGE_TYPES );
+		$sitewide_types   = array_flip( self::SITEWIDE_USAGE_TYPES );
+		$incidental_posts = [];
+
+		foreach ( $usages as $usage ) {
+			$type = (string) ( $usage['usage_type'] ?? '' );
+			$pid  = (int) ( $usage['post_id'] ?? 0 );
+
+			if ( 0 === $pid || isset( $sitewide_types[ $type ] ) || isset( $owning_types[ $type ] ) ) {
+				return null; // reconcile handles these
+			}
+			if ( 'permalink' === $type || 'rendered' === $type ) {
+				$incidental_posts[ $pid ] = true;
+			}
+		}
+
+		if ( count( $incidental_posts ) < $threshold ) {
+			return null;
+		}
+
+		// Append the synthetic site-wide marker; reconcile then strips the
+		// per-post permalink/rendered records.
+		$usages[] = [
+			'post_id'    => 0,
+			'post_title' => esc_html__( 'Site Settings', 'media-library-tools' ),
+			'post_type'  => 'site_settings',
+			'usage_type' => 'option_settings',
+		];
+		return $usages;
+	}
+
+	/**
+	 * An image's usages without incidental `permalink` / `rendered` usages
+	 * when it is already owned by stronger signals on a different set of
+	 * posts.
+	 *
+	 * For an image that has BOTH:
 	 *   - at least one "owning" usage (featured / content / gallery / meta /
-	 *     builder), AND
+	 *     builder), or a site-wide usage, AND
 	 *   - one or more `permalink` / `rendered` usages on posts NOT in the
 	 *     owning set,
-	 * we strip the latter. Those records are almost always artifacts of:
+	 * the latter are dropped. Those records are almost always artifacts of:
 	 *   - related-products widgets ("you may also like…") rendering an image
 	 *     belonging to another product on this product's permalink,
 	 *   - JSON-LD product schema / OpenGraph meta tags repeating an image URL
@@ -2638,104 +3928,77 @@ class UsedWhereScanner {
 	 *
 	 * The owning signals are unambiguous: the post's own structured fields
 	 * actually reference the image. So when those exist, an HTML hit on a
-	 * different post is incidental, not real usage.
+	 * different post is incidental, not real usage. Running it again on its
+	 * result changes nothing.
 	 *
-	 * Cheap to run because it touches only attachments that have any meta
-	 * row at all, and most attachments either have no usages or have only
-	 * owning usages (nothing to drop).
+	 * @param array $usages Usage records of one image.
 	 *
-	 * @return void
+	 * @return array|null The kept usages (empty: delete the record), or null
+	 *                    for no change.
 	 */
-	private function reconcile_incidental_usages(): void {
-		$attached_rows = Fns::DB()->select( 'post_id', 'meta_value' )
-			->from( 'postmeta' )
-			->where( 'meta_key', '=', self::META_KEY )
-			->get();
-
-		if ( empty( $attached_rows ) ) {
-			return;
+	private static function reconciled_usages( array $usages ): ?array {
+		if ( empty( $usages ) ) {
+			return null;
 		}
 
 		$incidental_types = [ 'permalink', 'rendered' ];
 		$owning_types     = array_flip( self::OWNING_USAGE_TYPES );
 		$sitewide_types   = array_flip( self::SITEWIDE_USAGE_TYPES );
 
-		foreach ( $attached_rows as $row ) {
-			$attachment_id = absint( $row['post_id'] ?? 0 );
-			$usages        = maybe_unserialize( $row['meta_value'] ?? '' );
+		// First pass: collect post_ids that have an owning usage on this
+		// attachment, and detect any sitewide ownership (logo/widget/etc.).
+		$owning_post_ids = [];
+		$has_incidental  = false;
+		$has_sitewide    = false;
 
-			if ( ! $attachment_id || ! is_array( $usages ) || empty( $usages ) ) {
+		foreach ( $usages as $usage ) {
+			$type = (string) ( $usage['usage_type'] ?? '' );
+			$pid  = (int) ( $usage['post_id'] ?? 0 );
+			if ( isset( $sitewide_types[ $type ] ) ) {
+				$has_sitewide = true;
 				continue;
 			}
-
-			// First pass: collect post_ids that have an owning usage on this
-			// attachment, and detect any sitewide ownership (logo/widget/etc.).
-			$owning_post_ids = [];
-			$has_incidental  = false;
-			$has_sitewide    = false;
-
-			foreach ( $usages as $usage ) {
-				$type = (string) ( $usage['usage_type'] ?? '' );
-				$pid  = (int) ( $usage['post_id'] ?? 0 );
-				if ( isset( $sitewide_types[ $type ] ) ) {
-					$has_sitewide = true;
-					continue;
-				}
-				if ( ! $pid ) {
-					continue;
-				}
-				if ( isset( $owning_types[ $type ] ) ) {
-					$owning_post_ids[ $pid ] = true;
-				} elseif ( in_array( $type, $incidental_types, true ) ) {
-					$has_incidental = true;
-				}
-			}
-
-			// Nothing to do if there are no incidental records to drop.
-			if ( ! $has_incidental ) {
+			if ( ! $pid ) {
 				continue;
 			}
-
-			// Nothing to do if there's no owning signal at all (no structural
-			// per-post owner AND no sitewide owner) — we trust the permalink
-			// hits as the only evidence we have.
-			if ( empty( $owning_post_ids ) && ! $has_sitewide ) {
-				continue;
-			}
-
-			// Second pass: keep every owning / sitewide usage; for incidental
-			// usages, the rule is:
-			//   - if the image is owned sitewide (logo / widget / etc.), drop
-			//     every permalink / rendered record — they're chrome
-			//     repeating on every page, not real per-post usage.
-			//   - otherwise keep an incidental record only when it's on a post
-			//     that already owns the image (then it's confirmation).
-			$cleaned = [];
-			foreach ( $usages as $usage ) {
-				$type = (string) ( $usage['usage_type'] ?? '' );
-				$pid  = (int) ( $usage['post_id'] ?? 0 );
-
-				if ( in_array( $type, $incidental_types, true ) ) {
-					if ( $has_sitewide ) {
-						continue; // drop all incidental — image is chrome
-					}
-					if ( ! isset( $owning_post_ids[ $pid ] ) ) {
-						continue; // drop incidental on non-owning post
-					}
-				}
-				$cleaned[] = $usage;
-			}
-
-			if ( count( $cleaned ) === count( $usages ) ) {
-				continue; // nothing changed
-			}
-
-			if ( empty( $cleaned ) ) {
-				delete_post_meta( $attachment_id, self::META_KEY );
-			} else {
-				update_post_meta( $attachment_id, self::META_KEY, array_values( $cleaned ) );
+			if ( isset( $owning_types[ $type ] ) ) {
+				$owning_post_ids[ $pid ] = true;
+			} elseif ( in_array( $type, $incidental_types, true ) ) {
+				$has_incidental = true;
 			}
 		}
+
+		// Nothing to do if there are no incidental records to drop, or no
+		// owning signal at all (no structural per-post owner AND no sitewide
+		// owner) — we trust the permalink hits as the only evidence we have.
+		if ( ! $has_incidental || ( empty( $owning_post_ids ) && ! $has_sitewide ) ) {
+			return null;
+		}
+
+		// Second pass: keep every owning / sitewide usage; for incidental
+		// usages, the rule is:
+		//   - if the image is owned sitewide (logo / widget / etc.), drop
+		//     every permalink / rendered record — they're chrome
+		//     repeating on every page, not real per-post usage.
+		//   - otherwise keep an incidental record only when it's on a post
+		//     that already owns the image (then it's confirmation).
+		$cleaned = [];
+		foreach ( $usages as $usage ) {
+			$type = (string) ( $usage['usage_type'] ?? '' );
+			$pid  = (int) ( $usage['post_id'] ?? 0 );
+
+			if ( in_array( $type, $incidental_types, true ) ) {
+				if ( $has_sitewide ) {
+					continue; // drop all incidental — image is chrome
+				}
+				if ( ! isset( $owning_post_ids[ $pid ] ) ) {
+					continue; // drop incidental on non-owning post
+				}
+			}
+			$cleaned[] = $usage;
+		}
+
+		return count( $cleaned ) === count( $usages ) ? null : array_values( $cleaned );
 	}
 
 	private function clear_all_usage_meta(): void {
@@ -2754,14 +4017,16 @@ class UsedWhereScanner {
 			return;
 		}
 
-		// 3. Collect affected attachment IDs and bulk-reset post_parent.
+		// 3. Attachments' parents ("Uploaded to") are left as they are.
 		$affected_ids = array_unique(
 			array_map( fn( $r ) => absint( $r['post_id'] ), $affected_rows )
 		);
 
-		Fns::DB()->update( 'posts', [ 'post_parent' => 0 ] )
-			->whereIn( 'ID', ...$affected_ids )
-			->execute();
+		// The rows were deleted with a direct query: drop the cached copies,
+		// or a persistent object cache keeps serving the old records.
+		foreach ( $affected_ids as $affected_id ) {
+			wp_cache_delete( $affected_id, 'post_meta' );
+		}
 
 		// Also reset the URL lookup map to avoid stale data.
 		$this->url_lookup_map = null;
@@ -2775,6 +4040,10 @@ class UsedWhereScanner {
 	/**
 	 * Record frontend image usage (passive tracking).
 	 *
+	 * The record is read from the database and written only over the value
+	 * read, so a scan batch, its cleanup or a post save writing the same
+	 * record meanwhile is not overwritten (read again, three attempts).
+	 *
 	 * @param int    $attachment_id Attachment ID.
 	 * @param int    $post_id Post ID.
 	 * @param string $usage_type Usage type.
@@ -2787,11 +4056,38 @@ class UsedWhereScanner {
 			return;
 		}
 
-		$existing = get_post_meta( $attachment_id, self::META_KEY, true );
-		if ( ! is_array( $existing ) ) {
-			$existing = [];
+		$written = false;
+		for ( $attempt = 0; $attempt < 3 && ! $written; $attempt++ ) {
+			$row = self::usage_row( $attachment_id );
+			if ( false === $row ) {
+				return;
+			}
+			$usages = self::with_frontend_usage( $row ? $row['usages'] : [], $post, $usage_type );
+			if ( null === $usages ) {
+				return;
+			}
+			$written = self::write_usage_row( $attachment_id, $row, $usages );
+		}
+		if ( ! $written ) {
+			return;
 		}
 
+		// Only an owning usage (featured, content, ...) may set a parent.
+		if ( in_array( $usage_type, self::OWNING_USAGE_TYPES, true ) ) {
+			$this->attach_if_unattached( $attachment_id, $post_id );
+		}
+	}
+
+	/**
+	 * An attachment's usages with a usage seen on a page view added.
+	 *
+	 * @param array    $existing   Saved usages.
+	 * @param \WP_Post $post       Post viewed.
+	 * @param string   $usage_type Usage type.
+	 *
+	 * @return array|null The usages, or null when nothing is to be added.
+	 */
+	private static function with_frontend_usage( array $existing, \WP_Post $post, string $usage_type ): ?array {
 		// If the image is already attributed as site-wide (site_settings, term_meta,
 		// widget, logo, favicon, header, background, option, etc. — all stored with
 		// post_id=0), it renders on many pages by design. Do not record a per-post
@@ -2799,35 +4095,63 @@ class UsedWhereScanner {
 		// a user of the image.
 		foreach ( $existing as $item ) {
 			if ( 0 === (int) ( $item['post_id'] ?? 0 ) ) {
-				return;
+				return null;
 			}
 		}
 
 		// Check for duplicate.
-		$key = $post_id . ':' . $usage_type;
+		$key = $post->ID . ':' . $usage_type;
 		foreach ( $existing as $item ) {
 			if ( ( $item['post_id'] . ':' . $item['usage_type'] ) === $key ) {
-				return;
+				return null;
 			}
 		}
 
 		$existing[] = [
-			'post_id'    => $post_id,
+			'post_id'    => $post->ID,
 			'post_title' => $post->post_title,
 			'post_type'  => $post->post_type,
 			'usage_type' => $usage_type,
 		];
+		return $existing;
+	}
 
-		update_post_meta( $attachment_id, self::META_KEY, $existing );
-
-		// Set post_parent if not set.
-		$current_parent = (int) get_post_field( 'post_parent', $attachment_id );
-		if ( ! $current_parent ) {
-			wp_update_post( [
+	/**
+	 * Set an attachment's parent to a post that uses it, only when the
+	 * attachment has no parent and the post exists (and is not itself an
+	 * attachment or revision). An existing parent is never changed.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @param int $post_id       Post that uses it.
+	 *
+	 * @return void
+	 */
+	private function attach_if_unattached( int $attachment_id, int $post_id ): void {
+		if ( (int) get_post_field( 'post_parent', $attachment_id ) || ! self::can_be_parent( $post_id ) ) {
+			return;
+		}
+		wp_update_post(
+			[
 				'ID'          => $attachment_id,
 				'post_parent' => $post_id,
-			] );
+			]
+		);
+	}
+
+	/**
+	 * Whether a post can be an attachment's parent: it exists and is not an
+	 * attachment or revision.
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return bool
+	 */
+	private static function can_be_parent( int $post_id ): bool {
+		if ( $post_id < 1 ) {
+			return false;
 		}
+		$post = get_post( $post_id );
+		return $post instanceof \WP_Post && ! in_array( $post->post_type, [ 'attachment', 'revision' ], true );
 	}
 
 	/**
@@ -3013,7 +4337,7 @@ class UsedWhereScanner {
 
 		if ( empty( $rows ) ) {
 			$this->log_debug( 'option-scan NO ROWS — caching empty set' );
-			set_transient( self::OPTION_SCAN_CACHE_KEY, [ 'sig' => $cache_signature, 'ids' => [] ], DAY_IN_SECONDS );
+			$this->save_option_scan_cache( [ 'sig' => $cache_signature, 'ids' => [] ] );
 			return;
 		}
 
@@ -3142,11 +4466,23 @@ class UsedWhereScanner {
 			implode( '; ', $debug_seen )
 		) );
 
-		set_transient(
-			self::OPTION_SCAN_CACHE_KEY,
-			[ 'sig' => $cache_signature, 'ids' => array_keys( $recorded_ids ) ],
-			DAY_IN_SECONDS
-		);
+		$this->save_option_scan_cache( [ 'sig' => $cache_signature, 'ids' => array_keys( $recorded_ids ) ] );
+	}
+
+	/**
+	 * Save the option-scan cache now, or with the batch while a cron batch
+	 * is processing.
+	 *
+	 * @param array $cache Signature and attachment IDs.
+	 *
+	 * @return void
+	 */
+	private function save_option_scan_cache( array $cache ): void {
+		if ( $this->defer_writes ) {
+			$this->pending_option_cache = $cache;
+			return;
+		}
+		set_transient( self::OPTION_SCAN_CACHE_KEY, $cache, DAY_IN_SECONDS );
 	}
 
 	/**
@@ -3714,7 +5050,9 @@ class UsedWhereScanner {
 			}
 		}
 
-		$log_file = $log_dir . '/used-where.log';
+		// The uploads directory is web-served and .htaccess is ignored by
+		// nginx and others, so the file name must not be guessable.
+		$log_file = $log_dir . '/' . self::debug_log_file_name();
 
 		// Soft size cap: truncate at 2 MB so a forgotten DEBUG_LOG=true
 		// can't fill the disk. Cheap stat() check, only triggers
@@ -3723,7 +5061,47 @@ class UsedWhereScanner {
 			@file_put_contents( $log_file, '', LOCK_EX );
 		}
 
-		$line = '[' . current_time( 'mysql' ) . '] ' . $message . PHP_EOL;
-		@file_put_contents( $log_file, $line, FILE_APPEND | LOCK_EX );
+		@file_put_contents( $log_file, self::debug_log_line( $message ), FILE_APPEND | LOCK_EX );
+	}
+
+	/**
+	 * Debug log file name: derived from the site's secret keys, so it cannot
+	 * be guessed from outside, and stable across requests.
+	 *
+	 * @return string
+	 */
+	private static function debug_log_file_name(): string {
+		return 'used-where-' . wp_hash( 'tsmlt_used_where_debug_log' ) . '.log';
+	}
+
+	/**
+	 * One log line: timestamp plus the message on a single line (line
+	 * breaks and control characters removed), at most 2000 characters.
+	 *
+	 * @param string $message Message.
+	 *
+	 * @return string
+	 */
+	private static function debug_log_line( string $message ): string {
+		$message = (string) preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $message );
+		return '[' . current_time( 'mysql' ) . '] ' . mb_substr( $message, 0, 2000 ) . PHP_EOL;
+	}
+
+	/**
+	 * Delete the fixed-name debug log written by releases that shipped with
+	 * DEBUG_LOG on. Its name is predictable, and on servers that ignore
+	 * .htaccess it can be downloaded. Only that one file is removed.
+	 *
+	 * @return void
+	 */
+	public static function delete_legacy_debug_log(): void {
+		$upload_dir = wp_upload_dir( null, false );
+		if ( ! empty( $upload_dir['error'] ) || empty( $upload_dir['basedir'] ) ) {
+			return;
+		}
+		$file = trailingslashit( $upload_dir['basedir'] ) . self::DEBUG_LOG_SUBDIR . '/' . self::LEGACY_DEBUG_LOG_FILE;
+		if ( is_file( $file ) ) {
+			wp_delete_file( $file );
+		}
 	}
 }
