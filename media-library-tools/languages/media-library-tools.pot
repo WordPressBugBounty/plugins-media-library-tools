@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Media Library Tools - AI-Powered Rename, Clean & CSV Import/Export 2.5.0\n"
+"Project-Id-Version: Media Library Tools - AI-Powered Rename, Clean & CSV Import/Export 2.5.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/media-library-tools\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T17:25:06+00:00\n"
+"POT-Creation-Date: 2026-12-25T10:48:33+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: media-library-tools\n"
@@ -1186,23 +1186,31 @@ msgid "Dismiss"
 msgstr ""
 
 #. translators: %s: provider names, e.g. "Gemini".
-#: app/Controllers/Admin/Api.php:175
+#: app/Controllers/Admin/Api.php:184
 #, php-format
 msgid "Settings saved, but the %s API key was not saved: this server cannot encrypt API keys (the PHP sodium extension and WordPress's sodium_compat library are both unavailable). Your existing keys were not changed. Please ask your host to enable the PHP sodium extension."
 msgstr ""
 
 #. translators: %s: provider names, e.g. "Gemini".
-#: app/Controllers/Admin/Api.php:187
+#: app/Controllers/Admin/Api.php:196
 #, php-format
 msgid "Settings saved, but the %s API key could not be saved securely. Please try again."
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:196
+#: app/Controllers/Admin/Api.php:205
+msgid "Other settings saved."
+msgstr ""
+
+#: app/Controllers/Admin/Api.php:211
 msgid "Settings saved."
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:607
-#: app/Controllers/Admin/Api.php:748
+#: app/Controllers/Admin/Api.php:231
+msgid "The OpenRouter model was not changed."
+msgstr ""
+
+#: app/Controllers/Admin/Api.php:650
+#: app/Controllers/Admin/Api.php:791
 #: app/Modules/Rename/RenameModule.php:51
 #: app/Modules/Rename/RenameModule.php:180
 #: app/Modules/Rubbish/RubbishScanner.php:192
@@ -1210,33 +1218,33 @@ msgstr ""
 msgid "Update failed. Please try to fix"
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:623
-#: app/Controllers/Admin/Api.php:747
+#: app/Controllers/Admin/Api.php:666
+#: app/Controllers/Admin/Api.php:790
 msgid "Updated. Be happy."
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:642
-#: app/Controllers/Admin/Api.php:664
+#: app/Controllers/Admin/Api.php:685
+#: app/Controllers/Admin/Api.php:707
 msgid "Done. Be happy."
 msgstr ""
 
 #. translators: 1: items moved, 2: items requested.
-#: app/Controllers/Admin/Api.php:646
+#: app/Controllers/Admin/Api.php:689
 #, php-format
 msgid "Moved %1$d of %2$d items to the trash. The others were skipped: not media, already in the trash, or you may not delete them."
 msgstr ""
 
 #. translators: 1: items restored, 2: items requested.
-#: app/Controllers/Admin/Api.php:668
+#: app/Controllers/Admin/Api.php:711
 #, php-format
 msgid "Restored %1$d of %2$d items. The others were skipped: not media, not in the trash, or you may not restore them."
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:686
+#: app/Controllers/Admin/Api.php:729
 msgid "Deleted. Be happy."
 msgstr ""
 
-#: app/Controllers/Admin/Api.php:687
+#: app/Controllers/Admin/Api.php:730
 msgid "Deleted failed. Please try to fix"
 msgstr ""
 
@@ -2056,85 +2064,183 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:358
-#: app/Controllers/AI/AiApi.php:610
+#: app/Controllers/AI/AiApi.php:360
+#: app/Controllers/AI/AiApi.php:643
 msgid "Invalid parameters."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:365
+#: app/Controllers/AI/AiApi.php:367
 msgid "You are not allowed to edit this media item."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:480
+#: app/Controllers/AI/AiApi.php:508
 msgid "Media item not found."
 msgstr ""
 
 #. translators: %s: provider name, e.g. "Gemini".
-#: app/Controllers/AI/AiApi.php:503
+#: app/Controllers/AI/AiApi.php:531
 #, php-format
 msgid "Your saved %s API key can't be read, usually because this site's WordPress security keys changed. Re-enter it in Media Library Tools → Settings → AI."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:604
+#: app/Controllers/AI/AiApi.php:637
 msgid "Bulk AI generation requires Pro."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:711
-#: app/Controllers/AI/AiApi.php:717
+#: app/Controllers/AI/AiApi.php:748
+#: app/Controllers/AI/AiApi.php:754
 msgid "The AI response could not be read."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:737
+#: app/Controllers/AI/AiApi.php:774
 msgid "The AI response contained no usable values."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:759
+#: app/Controllers/AI/AiApi.php:796
 msgid "OpenAI API key is not configured."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:834
+#: app/Controllers/AI/AiApi.php:863
+msgid "OpenAI declined the request. Try another image, instruction or model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:867
 msgid "OpenAI withheld the response because of its content filter."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:840
+#: app/Controllers/AI/AiApi.php:873
 msgid "OpenAI stopped before finishing the response (token limit reached). Try fewer suggestions or a different model."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:844
+#: app/Controllers/AI/AiApi.php:877
 msgid "Empty response from OpenAI."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:862
+#: app/Controllers/AI/AiApi.php:898
+msgid "OpenRouter API key is not configured."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:920
+msgid "The selected OpenRouter model cannot analyze images. Choose a model that accepts images, or turn off Send Image to AI in the AI settings."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:998
+msgid "Empty response from OpenRouter. Try again, or choose another model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1001
+msgid "OpenRouter did not confirm that the response is complete. Try again, or choose another model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1027
+msgid "OpenRouter picked a model that cannot analyze images, so its answer was not used. Try again, or use Others (May Be Paid) with a model that accepts images."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1046
+msgid "The OpenRouter limit for free models was reached. Free models allow only a few requests per minute and per day. Wait and try again, or choose another model option."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1051
+msgid "No free OpenRouter model that accepts images is available right now. Try again later, use Others (May Be Paid) with a model that accepts images, or turn off Send Image to AI."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1052
+msgid "No free OpenRouter model is available to your account right now. Try again later, check your OpenRouter privacy settings, or choose another model option."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1055
+msgid "OpenRouter found no model that accepts images for this request. Check the allowed models in your OpenRouter settings, or use Others (May Be Paid) with a model that accepts images."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1075
+msgid "The OpenRouter model stopped before finishing the response (token limit reached). Try fewer suggestions or a different model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1085
+msgid "The OpenRouter model or its content filter declined this request. Try another model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1089
+msgid "The OpenRouter model could not read this image. It may be damaged, too small or in an unsupported format."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1091
+msgid "This image is too large for the OpenRouter model. Compress it, or choose another model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1096
+msgid "Could not connect to OpenRouter. Check that your server can reach openrouter.ai, then try again."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1098
+msgid "OpenRouter rejected the API key. Check or replace it in Media Library Tools → Settings → AI."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1100
+msgid "Your OpenRouter account or API key does not have enough credit for this request. Add credit at OpenRouter, then try again."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1102
+msgid "OpenRouter blocked this request. Check the spending limit, permissions and guardrails of your API key at OpenRouter."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1104
+msgid "The selected OpenRouter model is not available to your account. Check the model ID and your OpenRouter privacy settings, or choose another model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1107
+msgid "The OpenRouter model took too long to respond. Try again, or choose a faster model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1109
+msgid "The request is too large for the selected OpenRouter model. Use a smaller image, or choose another model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1111
+msgid "OpenRouter rate limit reached. Wait a moment and try again, or choose another model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1115
+msgid "The selected OpenRouter model is temporarily unavailable. Try again later, or choose another model."
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: app/Controllers/AI/AiApi.php:1120
+#, php-format
+msgid "OpenRouter could not process this request (HTTP %d). Try another model."
+msgstr ""
+
+#: app/Controllers/AI/AiApi.php:1137
 msgid "Gemini API key is not configured."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:932
+#: app/Controllers/AI/AiApi.php:1204
 msgid "Gemini stopped before finishing the response (token limit reached). Try fewer suggestions or a different model."
 msgstr ""
 
 #. translators: %s: Gemini finish reason code, e.g. SAFETY.
-#: app/Controllers/AI/AiApi.php:934
+#: app/Controllers/AI/AiApi.php:1206
 #, php-format
 msgid "Gemini did not complete the response (%s)."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:941
+#: app/Controllers/AI/AiApi.php:1213
 msgid "Empty response from Gemini."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:982
+#: app/Controllers/AI/AiApi.php:1281
 msgid "Claude API key is not configured."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:1042
+#: app/Controllers/AI/AiApi.php:1338
 msgid "Claude declined the request."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:1048
+#: app/Controllers/AI/AiApi.php:1344
 msgid "Claude stopped before finishing the response (token limit reached). Try fewer suggestions or a different model."
 msgstr ""
 
-#: app/Controllers/AI/AiApi.php:1062
+#: app/Controllers/AI/AiApi.php:1358
 msgid "Empty response from Claude."
 msgstr ""
 
@@ -2188,6 +2294,104 @@ msgstr ""
 
 #: app/Controllers/AI/CredentialHooks.php:161
 msgid "wp-config.php does not define LOGGED_IN_KEY and LOGGED_IN_SALT, so WordPress keeps them in the database. Saved AI API keys are still encrypted, but a copy of the database would be enough to decrypt them. Adding security keys to wp-config.php makes saved API keys unreadable, so they must be re-entered afterwards."
+msgstr ""
+
+#: app/Controllers/AI/OpenRouterModels.php:82
+msgid "Enter the OpenRouter model ID as vendor/model, for example openai/gpt-4o-mini."
+msgstr ""
+
+#: app/Controllers/AI/OpenRouterModels.php:85
+msgid "OpenRouter models ending in :batch need a different API and cannot be used here. Remove :batch from the model ID."
+msgstr ""
+
+#: app/Controllers/AI/OpenRouterModels.php:165
+msgid "Model found. It accepts images."
+msgstr ""
+
+#: app/Controllers/AI/OpenRouterModels.php:169
+msgid "Model found. It is text-only and cannot analyze images."
+msgstr ""
+
+#: app/Controllers/AI/OpenRouterModels.php:183
+msgid "OpenRouter does not offer this model. Check the model ID, or choose another model."
+msgstr ""
+
+#: app/Controllers/AI/OpenRouterModels.php:185
+msgid "This OpenRouter model does not support text chat, so it cannot be used here. Choose another model."
+msgstr ""
+
+#: app/Controllers/AI/OpenRouterModels.php:187
+msgid "Could not check this model with OpenRouter. Please try again in a minute."
+msgstr ""
+
+#. translators: 1: AI provider name, 2: HTTP status code.
+#: app/Controllers/AI/ProviderErrors.php:62
+#, php-format
+msgid "%1$s rejected the API key (HTTP %2$d). Check or replace it in Media Library Tools → Settings → AI."
+msgstr ""
+
+#. translators: 1: AI provider name, 2: HTTP status code.
+#: app/Controllers/AI/ProviderErrors.php:65
+#, php-format
+msgid "Your %1$s account does not have enough credit (HTTP %2$d). Check your plan and billing, then try again."
+msgstr ""
+
+#. translators: 1: AI provider name, 2: HTTP status code.
+#: app/Controllers/AI/ProviderErrors.php:68
+#, php-format
+msgid "%1$s refused access (HTTP %2$d). Check the permissions of your API key and whether your region is supported."
+msgstr ""
+
+#. translators: 1: AI provider name, 2: HTTP status code.
+#: app/Controllers/AI/ProviderErrors.php:71
+#, php-format
+msgid "The selected %1$s model is not available to your account (HTTP %2$d). Choose another model in Media Library Tools → Settings → AI."
+msgstr ""
+
+#. translators: 1: AI provider name, 2: HTTP status code.
+#: app/Controllers/AI/ProviderErrors.php:74
+#, php-format
+msgid "%1$s took too long to respond (HTTP %2$d). Try again."
+msgstr ""
+
+#. translators: 1: AI provider name, 2: HTTP status code.
+#: app/Controllers/AI/ProviderErrors.php:77
+#, php-format
+msgid "The request is too large for %1$s (HTTP %2$d). Use a smaller image."
+msgstr ""
+
+#. translators: 1: AI provider name, 2: HTTP status code.
+#: app/Controllers/AI/ProviderErrors.php:80
+#, php-format
+msgid "%1$s rate limit or quota reached (HTTP %2$d). Wait and try again, or check your plan and billing."
+msgstr ""
+
+#. translators: 1: AI provider name, 2: HTTP status code.
+#: app/Controllers/AI/ProviderErrors.php:83
+#, php-format
+msgid "%1$s is temporarily unavailable (HTTP %2$d). Try again later."
+msgstr ""
+
+#. translators: 1: AI provider name, 2: HTTP status code.
+#: app/Controllers/AI/ProviderErrors.php:86
+#, php-format
+msgid "%1$s could not process this request (HTTP %2$d). Check the selected model and the image."
+msgstr ""
+
+#. translators: 1: AI provider name, 2: technical reason.
+#: app/Controllers/AI/ProviderErrors.php:108
+#, php-format
+msgid "Could not get a response from %1$s: %2$s"
+msgstr ""
+
+#. translators: %s: AI provider name.
+#: app/Controllers/AI/ProviderErrors.php:112
+#, php-format
+msgid "Could not connect to %s. Check that your server can reach it, then try again."
+msgstr ""
+
+#: app/Controllers/AI/ProviderErrors.php:131
+msgid "The AI suggestion could not be generated because of an unexpected error. Try again, or check the AI settings."
 msgstr ""
 
 #. translators: 1: Plugin name 2: PHP 3: Required PHP version
@@ -2329,68 +2533,68 @@ msgstr ""
 msgid "View"
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:185
-#: app/Controllers/Hooks/Ajax.php:242
-#: app/Controllers/Hooks/Ajax.php:267
+#: app/Controllers/Hooks/Ajax.php:188
+#: app/Controllers/Hooks/Ajax.php:245
+#: app/Controllers/Hooks/Ajax.php:270
 msgid "Invalid request."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:190
-#: app/Controllers/Hooks/Ajax.php:246
+#: app/Controllers/Hooks/Ajax.php:193
+#: app/Controllers/Hooks/Ajax.php:249
 msgid "Method not allowed."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:198
-#: app/Controllers/Hooks/Ajax.php:250
-#: app/Controllers/Hooks/Ajax.php:273
+#: app/Controllers/Hooks/Ajax.php:201
+#: app/Controllers/Hooks/Ajax.php:253
+#: app/Controllers/Hooks/Ajax.php:276
 msgid "Unauthorized."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:207
+#: app/Controllers/Hooks/Ajax.php:210
 msgid "Malformed request payload."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:518
+#: app/Controllers/Hooks/Ajax.php:532
 msgid "Invalid setting."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:521
+#: app/Controllers/Hooks/Ajax.php:535
 msgid "The setting could not be saved."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:536
+#: app/Controllers/Hooks/Ajax.php:550
 msgid "Confirm that an Application Password will be created."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:606
+#: app/Controllers/Hooks/Ajax.php:620
 msgid "No usage scan is running (it finished with an error, was cancelled or never started). Start a new scan with offset 0."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:632
+#: app/Controllers/Hooks/Ajax.php:646
 msgid "The scan stopped with an error. Start a new scan with offset 0."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:633
+#: app/Controllers/Hooks/Ajax.php:647
 msgid "The scan batch could not be saved. Nothing was counted; send the same offset again."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:697
+#: app/Controllers/Hooks/Ajax.php:711
 msgid "The scan could not be started. Please try again."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:700
+#: app/Controllers/Hooks/Ajax.php:714
 msgid "Another scan is being started right now. Please wait a moment and try again."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:890
-#: app/Controllers/Hooks/Ajax.php:916
-#: app/Controllers/Hooks/Ajax.php:938
+#: app/Controllers/Hooks/Ajax.php:904
+#: app/Controllers/Hooks/Ajax.php:930
+#: app/Controllers/Hooks/Ajax.php:952
 msgid "No IDs provided."
 msgstr ""
 
-#: app/Controllers/Hooks/Ajax.php:1057
-#: app/Controllers/Hooks/Ajax.php:1136
-#: app/Controllers/Hooks/Ajax.php:1149
+#: app/Controllers/Hooks/Ajax.php:1071
+#: app/Controllers/Hooks/Ajax.php:1150
+#: app/Controllers/Hooks/Ajax.php:1163
 msgid "Missing attachment_id."
 msgstr ""
 
@@ -3380,91 +3584,95 @@ msgstr ""
 msgid "Could not delete directory. Check file permissions."
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:119
+#: app/Modules/Settings/SettingsCatalog.php:120
 msgid "Media per page"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:120
+#: app/Modules/Settings/SettingsCatalog.php:121
 msgid "Unlisted files per page"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:121
+#: app/Modules/Settings/SettingsCatalog.php:122
 msgid "Disabled image sizes"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:122
+#: app/Modules/Settings/SettingsCatalog.php:123
 msgid "Alt text on upload"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:123
+#: app/Modules/Settings/SettingsCatalog.php:124
 msgid "Caption on upload"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:124
+#: app/Modules/Settings/SettingsCatalog.php:125
 msgid "Description on upload"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:125
+#: app/Modules/Settings/SettingsCatalog.php:126
 msgid "Custom alt text on upload"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:126
+#: app/Modules/Settings/SettingsCatalog.php:127
 msgid "Custom caption on upload"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:127
+#: app/Modules/Settings/SettingsCatalog.php:128
 msgid "Custom description on upload"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:128
+#: app/Modules/Settings/SettingsCatalog.php:129
 msgid "Process EXIF data on upload"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:129
+#: app/Modules/Settings/SettingsCatalog.php:130
 msgid "Fill empty fields from EXIF on upload"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:130
+#: app/Modules/Settings/SettingsCatalog.php:131
 msgid "Set the media date from EXIF on upload"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:131
+#: app/Modules/Settings/SettingsCatalog.php:132
 msgid "Compression level"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:132
+#: app/Modules/Settings/SettingsCatalog.php:133
 msgid "Convert to WebP"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:133
+#: app/Modules/Settings/SettingsCatalog.php:134
 msgid "Serve WebP/AVIF to supporting browsers"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:134
+#: app/Modules/Settings/SettingsCatalog.php:135
 msgid "AI provider"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:135
+#: app/Modules/Settings/SettingsCatalog.php:136
 msgid "AI output language (empty: the site language)"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:136
+#: app/Modules/Settings/SettingsCatalog.php:137
 msgid "ChatGPT model (empty: the default model)"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:137
+#: app/Modules/Settings/SettingsCatalog.php:138
 msgid "Gemini model (empty: the default model)"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:138
+#: app/Modules/Settings/SettingsCatalog.php:139
 msgid "Claude model (empty: the default model)"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:139
+#: app/Modules/Settings/SettingsCatalog.php:140
+msgid "OpenRouter model (empty: openrouter/free)"
+msgstr ""
+
+#: app/Modules/Settings/SettingsCatalog.php:141
 msgid "Most AI suggestions per field"
 msgstr ""
 
-#: app/Modules/Settings/SettingsCatalog.php:140
+#: app/Modules/Settings/SettingsCatalog.php:142
 msgid "Track media usage on the front end"
 msgstr ""
 

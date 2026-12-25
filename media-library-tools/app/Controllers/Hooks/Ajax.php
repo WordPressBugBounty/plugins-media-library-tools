@@ -33,6 +33,8 @@ use TinySolutions\mlt\Modules\Compress\Conversion\ConvertModule;
 use TinySolutions\mlt\Traits\SingletonTrait;
 use TinySolutions\mlt\Controllers\Admin\Api;
 use TinySolutions\mlt\Controllers\AI\AiApi;
+use TinySolutions\mlt\Controllers\AI\OpenRouterModels;
+use TinySolutions\mlt\Controllers\AI\ProviderErrors;
 
 defined( 'ABSPATH' ) || exit();
 
@@ -82,6 +84,7 @@ class Ajax {
 
 		// AI content generation.
 		add_action( 'wp_ajax_tsmlt_ai_generate', [ $this, 'ai_generate' ] );
+		add_action( 'wp_ajax_tsmlt_ai_check_openrouter_model', [ $this, 'ai_check_openrouter_model' ] );
 
 		// Duplicate detection.
 		add_action( 'wp_ajax_tsmlt_duplicate_scan_batch', [ $this, 'duplicate_scan_batch' ] );
@@ -460,10 +463,21 @@ class Ajax {
 					'instruction'   => $params['instruction'] ?? '',
 				]
 			);
-			wp_send_json_success( $result );
-		} catch ( \Exception $e ) {
-			wp_send_json_error( [ 'message' => $e->getMessage() ] );
+		} catch ( \Throwable $e ) {
+			wp_send_json_error( [ 'message' => ProviderErrors::from_throwable( $e ) ] );
 		}
+
+		wp_send_json_success( $result );
+	}
+
+	/**
+	 * Report whether an OpenRouter model exists and accepts images.
+	 *
+	 * @return void
+	 */
+	public function ai_check_openrouter_model(): void {
+		$params = $this->verify_and_get_params();
+		wp_send_json_success( OpenRouterModels::check( $params['model'] ?? '' ) );
 	}
 
 	// -------------------------------------------------------------------------
